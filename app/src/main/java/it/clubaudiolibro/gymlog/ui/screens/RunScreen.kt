@@ -68,6 +68,7 @@ fun RunScreen(vm: MainViewModel, workoutId: String, onBack: () -> Unit, onEditWo
         var menu by remember { mutableStateOf(false) }
         var clearing by remember { mutableStateOf(false) }
         var starsFor by remember { mutableStateOf<String?>(null) }
+        var completing by remember { mutableStateOf(false) } // un doppio tocco non crea due voci nel diario
 
         ScreenColumn {
             ScreenHeader(
@@ -109,11 +110,12 @@ fun RunScreen(vm: MainViewModel, workoutId: String, onBack: () -> Unit, onEditWo
             Column(Modifier.fillMaxWidth().background(Pista.Bg).padding(horizontal = ScreenMargin).padding(top = 8.dp).navigationBarsPadding().padding(bottom = 12.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
                 RecoveryPanel()
                 TkButton("Allenamento completato", {
-                    vm.completeWorkout(w, LocalDate.now().toString()) { id ->
+                    completing = true
+                    vm.completeWorkout(w, LocalDate.now().toString(), onError = { completing = false }) { id ->
                         setChecked(emptySet())
                         starsFor = id
                     }
-                }, Modifier.fillMaxWidth(), icon = TkIcons.Check)
+                }, Modifier.fillMaxWidth(), icon = TkIcons.Check, enabled = !completing)
             }
         }
         if (menu) ActionSheet(
@@ -139,7 +141,9 @@ fun RunScreen(vm: MainViewModel, workoutId: String, onBack: () -> Unit, onEditWo
 private fun RunCard(r: RunRow.Ex, d: AppData, checked: Boolean, onToggle: () -> Unit, onEditExercise: () -> Unit, onNotes: (String) -> Unit) {
     var open by remember { mutableStateOf(false) }
     val ex = r.exercise
-    val v = r.values
+    // Un'unica copia dei valori per tutta la scheda: il peso in alto e il riquadro aperto non possono divergere.
+    var v by remember { mutableStateOf(r.values) }
+    val save = { n: Values -> v = n; r.save(n) }
     val equipment = d.equipmentById(ex.equipmentId)?.name
     val bodyweight = equipment?.equals("Corpo libero", ignoreCase = true) == true
     val summary = listOfNotNull(
@@ -160,11 +164,11 @@ private fun RunCard(r: RunRow.Ex, d: AppData, checked: Boolean, onToggle: () -> 
             }
         }
         WeightStepper(
-            v.weight, { r.save(v.copy(weight = it)) }, Modifier.alpha(if (checked) 0.55f else 1f).padding(start = 4.dp),
+            v.weight, { save(v.copy(weight = it)) }, Modifier.alpha(if (checked) 0.55f else 1f).padding(start = 4.dp),
             name = "Peso di " + ex.name, prefix = if (bodyweight) "+" else "",
         )
         if (open) {
-            ValuesEditor(v, r.save, Modifier.padding(start = 4.dp, top = 6.dp))
+            ValuesEditor(v, save, Modifier.padding(start = 4.dp, top = 6.dp))
             ExerciseInfo(ex, onEditExercise)
         }
     }

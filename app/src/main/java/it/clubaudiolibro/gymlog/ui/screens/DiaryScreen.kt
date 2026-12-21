@@ -45,13 +45,13 @@ private fun monthTitle(m: YearMonth) = MONTHS[m.monthValue - 1] + " " + m.year
 @Composable
 fun DiaryScreen(vm: MainViewModel, onOpenBackup: () -> Unit, onOpenWeight: () -> Unit) {
     WithData(vm) { d ->
-        val today = remember { LocalDate.now() }
-        val now = remember { Instant.now() }
+        val today = rememberToday()
+        val now = remember(today, d.settings.lastBackupAt) { Instant.now() }
         var asList by remember { mutableStateOf(vm.prefs.diaryAsList) }
-        var month by rememberSaveable { mutableStateOf(YearMonth.from(today).toString()) }
+        var chosenMonth by rememberSaveable { mutableStateOf<String?>(null) } // null = mese corrente
         var daySheet by rememberSaveable { mutableStateOf<String?>(null) }
         var entrySheet by remember { mutableStateOf<DiaryEntry?>(null) }
-        val ym = YearMonth.parse(month)
+        val ym = chosenMonth?.let { YearMonth.parse(it) } ?: YearMonth.from(today)
         val (wk, act) = d.monthCounts(today)
         val overdue = d.backupOverdue(now)
         val weight = d.weightStatus(today)
@@ -97,7 +97,7 @@ fun DiaryScreen(vm: MainViewModel, onOpenBackup: () -> Unit, onOpenWeight: () ->
                 }
                 if (!asList) {
                     item("cal") {
-                        Calendar(d, ym, today, { month = it.toString() }, { daySheet = it })
+                        Calendar(d, ym, today, { m -> chosenMonth = m.toString().takeIf { m != YearMonth.from(today) } }, { daySheet = it })
                     }
                     item("lastTitle") { SectionLabel("Ultimi 3 allenamenti", Modifier.padding(top = 4.dp, bottom = 0.dp)) }
                     val last = d.lastWorkouts(3)
@@ -235,8 +235,9 @@ private fun DaySheet(vm: MainViewModel, d: AppData, day: String, onEdit: (DiaryE
     var picking by remember { mutableStateOf<String?>(null) }
     var starsFor by remember { mutableStateOf<DiaryEntry?>(null) }
     var added by remember { mutableStateOf<String?>(null) }
+    var saving by remember { mutableStateOf(false) } // tra la scelta dell'allenamento e le stelline il foglio non si chiude
     val entries = d.diaryOn(day)
-    if (picking == null && added == null) {
+    if (picking == null && added == null && !saving) {
         TkSheet(onDismiss) { close ->
             SheetTitle(longDay(day))
             if (entries.isEmpty()) Text("Nessuna voce in questo giorno.", style = Tk.body, color = Pista.TextDim)
@@ -257,10 +258,11 @@ private fun DaySheet(vm: MainViewModel, d: AppData, day: String, onEdit: (DiaryE
             "Quale allenamento?", d.activeWorkouts().map { PickItem(it.id, it.name) }, "Nessun allenamento: crealo nella sezione Allenamenti.",
             onPick = { id ->
                 val w = d.workout(id)!!
-                vm.completeWorkout(w, day) { entryId -> added = entryId }
+                saving = true
+                vm.completeWorkout(w, day, onError = { saving = false }) { entryId -> added = entryId; saving = false }
                 picking = null
             },
-            onDismiss = { if (added == null) { picking = null; onDismiss() } },
+            onDismiss = { if (added == null && !saving) { picking = null; onDismiss() } },
         )
         "activity" -> PickSheet(
             "Quale attività?", d.activeActivities().map { PickItem(it.id, it.name) }, "Nessuna attività: creala in Altro → Attività (per esempio Corsa).",

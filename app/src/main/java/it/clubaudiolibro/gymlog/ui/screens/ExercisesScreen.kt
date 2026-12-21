@@ -29,14 +29,20 @@ fun exerciseSubtitle(d: AppData, e: Exercise): String =
 fun ExercisesScreen(vm: MainViewModel, onOpen: (String) -> Unit, onNew: () -> Unit) = WithData(vm) { d ->
     var query by rememberSaveable { mutableStateOf("") }
     var muscleFilter by rememberSaveable { mutableStateOf<String?>(null) }
-    val all = d.activeExercises()
-    val used = d.sortedMuscles().filter { m -> all.any { e -> d.exerciseMuscles.any { it.exerciseId == e.id && it.muscleId == m.id } } }
+    // Si ricalcolano solo quando cambiano i dati o il filtro, non a ogni lettera scritta nella ricerca.
+    val all = remember(d) { d.activeExercises() }
+    val searchNames = remember(all) { all.associate { it.id to normalizeForSearch(it.name) } }
+    val used = remember(d) {
+        val live = all.mapTo(HashSet()) { it.id }
+        val ids = d.exerciseMuscles.filter { it.exerciseId in live }.mapTo(HashSet()) { it.muscleId }
+        d.sortedMuscles().filter { it.id in ids }
+    }
     if (muscleFilter != null && used.none { it.id == muscleFilter }) muscleFilter = null
     val q = normalizeForSearch(query.trim())
-    val shown = all.filter { e ->
-        (muscleFilter == null || d.exerciseMuscles.any { it.exerciseId == e.id && it.muscleId == muscleFilter }) &&
-            (q.isEmpty() || normalizeForSearch(e.name).contains(q))
+    val inMuscle = remember(d, muscleFilter) {
+        muscleFilter?.let { m -> d.exerciseMuscles.filter { it.muscleId == m }.mapTo(HashSet()) { it.exerciseId } }
     }
+    val shown = all.filter { e -> (inMuscle == null || e.id in inMuscle) && (q.isEmpty() || searchNames.getValue(e.id).contains(q)) }
     ScreenColumn {
         ScreenHeader("Esercizi", actions = { TkIconButton(TkIcons.Plus, "Nuovo esercizio", onNew) })
         if (all.isEmpty()) {

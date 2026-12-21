@@ -161,6 +161,7 @@ fun PickSheet(
 ) {
     TkSheet(onDismiss) { close ->
         var query by remember { mutableStateOf("") }
+        var picked by remember { mutableStateOf(false) } // un doppio tocco sceglie una volta sola
         SheetTitle(title)
         if (items.size > 6) TkField(query, { query = it }, placeholder = "Cerca")
         val q = normalizeForSearch(query.trim())
@@ -171,7 +172,7 @@ fun PickSheet(
             LazyColumn(Modifier.heightIn(max = 420.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
                 items(shown, key = { it.id }) { it ->
                     ListRow(
-                        it.name, subtitle = it.sub, onClick = { close(); onPick(it.id) },
+                        it.name, subtitle = it.sub, onClick = { if (!picked) { picked = true; close(); onPick(it.id) } },
                         trailing = if (it.note != null) ({ Text(it.note, style = Tk.caption, color = Pista.TextDim) }) else null,
                     )
                 }
