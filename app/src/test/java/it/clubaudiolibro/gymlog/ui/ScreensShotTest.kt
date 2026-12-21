@@ -1,0 +1,66 @@
+package it.clubaudiolibro.gymlog.ui
+
+import androidx.compose.foundation.background
+import androidx.compose.foundation.layout.Box
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.test.junit4.createComposeRule
+import androidx.test.core.app.ApplicationProvider
+import it.clubaudiolibro.gymlog.GymLogApp
+import it.clubaudiolibro.gymlog.MainViewModel
+import it.clubaudiolibro.gymlog.ui.screens.*
+import it.clubaudiolibro.gymlog.ui.theme.GymLogTheme
+import it.clubaudiolibro.gymlog.ui.theme.Pista
+import org.junit.Rule
+import org.junit.Test
+import org.junit.runner.RunWith
+import org.robolectric.RobolectricTestRunner
+import org.robolectric.annotation.Config
+import org.robolectric.annotation.GraphicsMode
+
+/**
+ * Prova che le schermate si disegnano e, con SHOT_DIR impostata, ne salva un'immagine
+ * (serve a controllare il design senza un telefono).
+ */
+@RunWith(RobolectricTestRunner::class)
+@GraphicsMode(GraphicsMode.Mode.NATIVE)
+@Config(sdk = [36], qualifiers = "w360dp-h780dp-xxhdpi")
+class ScreensShotTest {
+    @get:Rule val rule = createComposeRule()
+
+    private fun setup(): Pair<MainViewModel, SampleData.Ids> {
+        val app = ApplicationProvider.getApplicationContext<GymLogApp>()
+        val ids = SampleData.seed(app.container.repo)
+        return MainViewModel(app.container) to ids
+    }
+
+    private fun show(vm: MainViewModel, content: @androidx.compose.runtime.Composable () -> Unit) {
+        rule.setContent { GymLogTheme { Box(Modifier.background(Pista.Bg)) { content() } } }
+        rule.waitUntil(5000) { vm.data.value != null }
+    }
+
+    @Test fun esercizi() { val (vm, _) = setup(); show(vm) { ExercisesScreen(vm, {}, {}) }; rule.shot("esercizi") }
+
+    @Test fun esercizioScheda() {
+        val (vm, ids) = setup()
+        show(vm) { ExerciseEditScreen(vm, ids.exTrazioni) {} }
+        rule.shot("esercizio-scheda")
+    }
+
+    @Test fun allenamenti() { val (vm, _) = setup(); show(vm) { WorkoutsScreen(vm, {}, {}, {}) }; rule.shot("allenamenti") }
+
+    @Test fun allenamentoModifica() {
+        val (vm, ids) = setup()
+        show(vm) { WorkoutEditScreen(vm, ids.pull, {}, {}, {}, {}, {}) }
+        rule.shot("allenamento-modifica")
+    }
+
+    @Test fun allenamentoConGruppo() {
+        val (vm, ids) = setup()
+        show(vm) { WorkoutEditScreen(vm, ids.gambe, {}, {}, {}, {}, {}) }
+        rule.shot("allenamento-gruppo")
+    }
+
+    @Test fun gruppo() { val (vm, ids) = setup(); show(vm) { GroupEditScreen(vm, ids.groupGambe, {}, {}) }; rule.shot("gruppo") }
+
+    @Test fun altro() { val (vm, _) = setup(); show(vm) { MoreScreen(vm) {} }; rule.shot("altro") }
+}

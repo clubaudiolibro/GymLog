@@ -62,6 +62,16 @@ interface GymDao {
     @Query("UPDATE diary SET activityId = NULL WHERE activityId = :activityId") suspend fun clearDiaryActivity(activityId: String)
     @Upsert suspend fun upsertLinks(v: List<ExerciseMuscle>)
 
+    // Salvataggio dei valori: si scrivono tutti e sei insieme, partendo dai valori più recenti dell'editor.
+    @Query("UPDATE group_items SET sets = :sets, reps = :reps, weight = :weight, wuSets = :wuSets, wuReps = :wuReps, wuWeight = :wuWeight WHERE id = :id")
+    suspend fun setGroupItemValues(id: String, sets: Int?, reps: Int?, weight: Double?, wuSets: Int?, wuReps: Int?, wuWeight: Double?)
+
+    @Query("UPDATE workout_items SET sets = :sets, reps = :reps, weight = :weight, wuSets = :wuSets, wuReps = :wuReps, wuWeight = :wuWeight WHERE id = :id")
+    suspend fun setWorkoutItemValues(id: String, sets: Int?, reps: Int?, weight: Double?, wuSets: Int?, wuReps: Int?, wuWeight: Double?)
+
+    @Query("UPDATE exercises SET notes = :notes, updatedAt = :at WHERE id = :id")
+    suspend fun setExerciseNotes(id: String, notes: String?, at: String)
+
     // ---- Sostituzione completa (ripristino del backup) ----
     @Query("DELETE FROM muscles") suspend fun clearMuscles()
     @Query("DELETE FROM equipment") suspend fun clearEquipmentTable()

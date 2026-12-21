@@ -122,8 +122,7 @@ class GymRepository(private val db: GymDatabase, scope: CoroutineScope) {
     }
 
     /** Aggiorna solo gli errori da evitare. */
-    suspend fun updateExerciseNotes(old: Exercise, notes: String) =
-        dao.upsert(old.copy(notes = notes.clean(), updatedAt = now()))
+    suspend fun updateExerciseNotes(id: String, notes: String) = dao.setExerciseNotes(id, notes.clean(), now())
 
     suspend fun trashExercise(e: Exercise) = dao.upsert(e.copy(deletedAt = now()))
     suspend fun restoreExercise(e: Exercise) = dao.upsert(e.copy(deletedAt = null))
@@ -184,9 +183,8 @@ class GymRepository(private val db: GymDatabase, scope: CoroutineScope) {
 
     suspend fun removeGroupItem(id: String) = dao.deleteGroupItem(id)
 
-    suspend fun setGroupItemValues(item: GroupItem, v: Values) = dao.upsert(
-        item.copy(sets = v.sets, reps = v.reps, weight = v.weight, wuSets = v.wuSets, wuReps = v.wuReps, wuWeight = v.wuWeight),
-    )
+    suspend fun setGroupItemValues(id: String, v: Values) =
+        dao.setGroupItemValues(id, v.sets, v.reps, v.weight, v.wuSets, v.wuReps, v.wuWeight)
 
     suspend fun reorderGroupItems(items: List<GroupItem>, orderedIds: List<String>) {
         val byId = items.associateBy { it.id }
@@ -242,9 +240,8 @@ class GymRepository(private val db: GymDatabase, scope: CoroutineScope) {
 
     suspend fun removeWorkoutItem(id: String) = dao.deleteWorkoutItem(id)
 
-    suspend fun setWorkoutItemValues(item: WorkoutItem, v: Values) = dao.upsert(
-        item.copy(sets = v.sets, reps = v.reps, weight = v.weight, wuSets = v.wuSets, wuReps = v.wuReps, wuWeight = v.wuWeight),
-    )
+    suspend fun setWorkoutItemValues(id: String, v: Values) =
+        dao.setWorkoutItemValues(id, v.sets, v.reps, v.weight, v.wuSets, v.wuReps, v.wuWeight)
 
     suspend fun reorderWorkoutItems(items: List<WorkoutItem>, orderedIds: List<String>) {
         val byId = items.associateBy { it.id }
