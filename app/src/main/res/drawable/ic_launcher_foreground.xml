@@ -1,4 +1,5 @@
 <?xml version="1.0" encoding="utf-8"?>
+<!-- Icona GymLog: manubrio piatto (due dischi per lato), dentro la zona sicura dell'icona adattiva. -->
 <vector xmlns:android="http://schemas.android.com/apk/res/android"
     android:width="108dp"
     android:height="108dp"
@@ -6,5 +7,5 @@
     android:viewportHeight="108">
     <path
         android:fillColor="#C6F432"
-        android:pathData="M22,46h6v16h-6z M30,40h7v28h-7z M37,51h34v6h-34z M71,40h7v28h-7z M80,46h6v16h-6z" />
+        android:pathData="M33,40h3a2,2 0 0 1 2,2v24a2,2 0 0 1 -2,2h-3a2,2 0 0 1 -2,-2v-24a2,2 0 0 1 2,-2z M42,35h4a2,2 0 0 1 2,2v34a2,2 0 0 1 -2,2h-4a2,2 0 0 1 -2,-2v-34a2,2 0 0 1 2,-2z M48,51h12v6h-12z M62,35h4a2,2 0 0 1 2,2v34a2,2 0 0 1 -2,2h-4a2,2 0 0 1 -2,-2v-34a2,2 0 0 1 2,-2z M72,40h3a2,2 0 0 1 2,2v24a2,2 0 0 1 -2,2h-3a2,2 0 0 1 -2,-2v-24a2,2 0 0 1 2,-2z" />
 </vector>

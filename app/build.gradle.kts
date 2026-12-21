@@ -6,8 +6,8 @@ plugins {
 }
 
 // Versione: cambia solo qui (e nel tag della release: vX.Y.Z).
-val appVersionName = "1.0.0"
-val appVersionCode = 10000
+val appVersionName = "1.0.1"
+val appVersionCode = 10001
 
 android {
     namespace = "it.clubaudiolibro.gymlog"
