@@ -9,7 +9,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.unit.dp
 import it.clubaudiolibro.gymlog.MainViewModel
-import it.clubaudiolibro.gymlog.domain.activeActivities
+import it.clubaudiolibro.gymlog.domain.*
 import it.clubaudiolibro.gymlog.ui.components.*
 import it.clubaudiolibro.gymlog.ui.theme.*
 
@@ -33,6 +33,13 @@ fun MoreScreen(vm: MainViewModel, onOpen: (String) -> Unit) = WithData(vm) { d -
             Row(TkIcons.List, "Gruppi muscolari", count(d.muscles.size), "altro/muscoli")
             Row(TkIcons.Dumbbell, "Attrezzi", count(d.equipment.size), "altro/attrezzi")
             Row(TkIcons.Calendar, "Attività (es. Corsa)", count(d.activeActivities().size), "altro/attivita")
+            SectionLabel("Dati")
+            val w = d.weightStatus(java.time.LocalDate.now())
+            Row(
+                TkIcons.Scale, "Peso corporeo",
+                if (w.days == null) "Nessun peso inserito" else if (w.due) "Da aggiornare" else "Ultimo: ${Fmt.kg(d.measurementsSorted().first().weight)} kg, con il grafico",
+                "altro/peso",
+            )
         }
     }
 }
