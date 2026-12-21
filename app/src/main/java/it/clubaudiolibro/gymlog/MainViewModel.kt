@@ -6,6 +6,12 @@ import it.clubaudiolibro.gymlog.data.ActivityType
 import it.clubaudiolibro.gymlog.data.AppData
 import it.clubaudiolibro.gymlog.data.DiaryEntry
 import it.clubaudiolibro.gymlog.data.Equipment
+import android.net.Uri
+import it.clubaudiolibro.gymlog.backup.BackupException
+import it.clubaudiolibro.gymlog.backup.BackupFile
+import it.clubaudiolibro.gymlog.domain.TrashItem
+import it.clubaudiolibro.gymlog.domain.TrashType
+import it.clubaudiolibro.gymlog.domain.trashItems
 import it.clubaudiolibro.gymlog.data.Measurement
 import it.clubaudiolibro.gymlog.data.Exercise
 import it.clubaudiolibro.gymlog.data.ExerciseInput
@@ -173,4 +179,53 @@ class MainViewModel(private val c: AppContainer) : ViewModel() {
     }
 
     fun deleteMeasurement(m: Measurement) = run("Peso eliminato") { repo.deleteMeasurement(m) }
+
+    // ---- Cestino
+    fun restoreTrash(t: TrashItem) = run("«${t.name}» ripristinato") {
+        val d = repo.snapshot()
+        when (t.type) {
+            TrashType.Exercise -> repo.restoreExercise(d.exercises.first { it.id == t.id })
+            TrashType.Group -> repo.restoreGroup(d.groups.first { it.id == t.id })
+            TrashType.Workout -> repo.restoreWorkout(d.workouts.first { it.id == t.id })
+            TrashType.Activity -> repo.restoreActivity(d.activityTypes.first { it.id == t.id })
+        }
+    }
+
+    private suspend fun purge(t: TrashItem) = when (t.type) {
+        TrashType.Exercise -> repo.purgeExercise(t.id)
+        TrashType.Group -> repo.purgeGroup(t.id)
+        TrashType.Workout -> repo.purgeWorkout(t.id)
+        TrashType.Activity -> repo.purgeActivity(t.id)
+    }
+
+    fun purgeTrash(t: TrashItem) = run("Eliminato definitivamente") { purge(t) }
+
+    fun emptyTrash() = run("Cestino svuotato") { for (t in repo.snapshot().trashItems()) purge(t) }
+
+    // ---- Backup
+    private val backups get() = c.backups
+    val appVersion: String get() = backups.appVersion
+    fun backupJsonName() = backups.suggestedJsonName()
+    fun backupCsvName() = backups.suggestedCsvName()
+
+    /** Esegue un lavoro sui file: i messaggi di errore dei backup sono già scritti per l'utente. */
+    private fun file(ok: String?, block: suspend () -> Unit) {
+        viewModelScope.launch {
+            try {
+                block()
+                if (ok != null) say(ok)
+            } catch (e: CancellationException) {
+                throw e
+            } catch (e: BackupException) {
+                say(e.message ?: "Operazione non riuscita.")
+            } catch (e: Exception) {
+                say("Operazione non riuscita. Riprova.")
+            }
+        }
+    }
+
+    fun exportBackup(uri: Uri) = file("Backup salvato") { backups.exportJson(uri) }
+    fun exportCsv(uri: Uri) = file("Tabella per Excel salvata") { backups.exportCsv(uri) }
+    fun readBackup(uri: Uri, onRead: (BackupFile) -> Unit) = file(null) { onRead(backups.read(uri)) }
+    fun restoreBackup(f: BackupFile, onDone: (String) -> Unit) = file(null) { onDone(backups.restore(f)) }
 }

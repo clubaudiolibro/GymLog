@@ -19,6 +19,7 @@ class AppContainer(app: Application) {
     val prefs = Prefs(app)
     val timer = RestTimer()
     val notifier = TimerNotifier(app)
+    val backups = it.clubaudiolibro.gymlog.backup.BackupManager(app, repo)
 
     init {
         scope.launch { repo.ensureSeeded() }
