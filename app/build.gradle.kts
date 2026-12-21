@@ -55,7 +55,7 @@ android {
 
     packaging { resources { excludes += "/META-INF/{AL2.0,LGPL2.1}" } }
 
-    testOptions { unitTests.isReturnDefaultValues = true }
+    testOptions { unitTests { isReturnDefaultValues = true; isIncludeAndroidResources = true } }
 
     lint { abortOnError = true; warningsAsErrors = false; checkReleaseBuilds = false }
 }
@@ -82,4 +82,9 @@ dependencies {
 
     testImplementation(libs.junit)
     testImplementation(libs.kotlinx.coroutines.test)
+    testImplementation(libs.robolectric)
+    testImplementation(libs.androidx.test.ext.junit)
+    testImplementation(platform(libs.compose.bom))
+    testImplementation(libs.compose.ui.test.junit4)
+    debugImplementation(libs.compose.ui.test.manifest)
 }

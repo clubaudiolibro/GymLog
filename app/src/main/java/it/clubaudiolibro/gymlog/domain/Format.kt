@@ -36,6 +36,20 @@ object Fmt {
     /** Nome di un preset: 45 s, 1 min, 1 min 30. */
     fun presetLabel(s: Int): String = if (s < 60) "$s s" else (s / 60).toString() + " min" + if (s % 60 != 0) " ${s % 60}" else ""
 
+    /** Rende valido un link (aggiunge https:// se manca); null se non è un indirizzo web. */
+    fun safeUrl(raw: String?): String? {
+        var s = raw?.trim().orEmpty()
+        if (s.isEmpty()) return null
+        if (!Regex("^https?://", RegexOption.IGNORE_CASE).containsMatchIn(s)) s = "https://$s"
+        return try {
+            val u = java.net.URI(s)
+            val host = u.host
+            if ((u.scheme == "http" || u.scheme == "https") && host != null && host.contains('.')) u.toString() else null
+        } catch (e: java.net.URISyntaxException) {
+            null
+        }
+    }
+
     /** Legge un peso scritto a mano: "22,5" o "22.5". null se non valido. */
     fun parseKg(raw: String): Double? {
         val s = raw.trim().replace(',', '.')
