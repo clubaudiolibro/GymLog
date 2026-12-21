@@ -86,4 +86,6 @@ class ScreensShotTest {
         rule.waitForIdle()
         rule.shot("timer-foglio")
     }
+
+    @Test fun diario() { val (vm, _) = setup(); show(vm, withTimer(vm) { DiaryScreen(vm, {}, {}) }); rule.shot("diario") }
 }

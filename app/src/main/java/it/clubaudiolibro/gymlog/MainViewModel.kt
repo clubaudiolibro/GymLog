@@ -4,6 +4,7 @@ import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import it.clubaudiolibro.gymlog.data.ActivityType
 import it.clubaudiolibro.gymlog.data.AppData
+import it.clubaudiolibro.gymlog.data.DiaryEntry
 import it.clubaudiolibro.gymlog.data.Equipment
 import it.clubaudiolibro.gymlog.data.Exercise
 import it.clubaudiolibro.gymlog.data.ExerciseInput
@@ -157,4 +158,8 @@ class MainViewModel(private val c: AppContainer) : ViewModel() {
         val entry = data.value?.diary?.firstOrNull { it.id == entryId } ?: repo.snapshot().diary.first { it.id == entryId }
         repo.setDiaryStars(entry, stars)
     }
+
+    fun addActivityEntry(day: String, a: ActivityType) = run("Attività aggiunta") { repo.addDiaryEntry(day, activity = a) }
+
+    fun deleteDiaryEntry(entry: DiaryEntry) = run("Voce eliminata") { repo.deleteDiaryEntry(entry) }
 }

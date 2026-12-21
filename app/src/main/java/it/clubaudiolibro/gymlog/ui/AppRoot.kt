@@ -126,7 +126,7 @@ fun AppRoot(vm: MainViewModel) {
             nav, startDestination = Routes.Diario, modifier = Modifier.padding(pad).fillMaxSize(),
             enterTransition = { enter() }, exitTransition = { exit() }, popEnterTransition = { enter() }, popExitTransition = { exit() },
         ) {
-            composable(Routes.Diario) { Placeholder("Diario") }
+            composable(Routes.Diario) { DiaryScreen(vm, onOpenBackup = { nav.goTab(Routes.Altro) }, onOpenWeight = { nav.goTab(Routes.Altro) }) }
             composable(Routes.Allenamenti) {
                 WorkoutsScreen(vm, onOpenWorkout = { nav.navigate(Routes.allenamento(it)) }, onOpenGroup = { nav.navigate(Routes.gruppo(it)) }, onRun = { nav.navigate(Routes.esegui(it)) })
             }
