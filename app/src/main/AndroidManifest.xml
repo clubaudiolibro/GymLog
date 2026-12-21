@@ -1,8 +1,10 @@
 <?xml version="1.0" encoding="utf-8"?>
 <manifest xmlns:android="http://schemas.android.com/apk/res/android">
 
-    <!-- Solo per la notifica del timer di riposo quando esci dall'app. Nessun permesso di rete. -->
+    <!-- Per la notifica del timer di riposo quando esci dall'app. -->
     <uses-permission android:name="android.permission.POST_NOTIFICATIONS" />
+    <!-- Solo per il backup su Google Drive, se l'utente lo accende. -->
+    <uses-permission android:name="android.permission.INTERNET" />
 
     <application
         android:name=".GymLogApp"

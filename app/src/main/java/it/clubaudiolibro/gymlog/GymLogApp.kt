@@ -1,6 +1,7 @@
 package it.clubaudiolibro.gymlog
 
 import android.app.Application
+import it.clubaudiolibro.gymlog.backup.DriveBackup
 import it.clubaudiolibro.gymlog.data.GymDatabase
 import it.clubaudiolibro.gymlog.data.GymRepository
 import it.clubaudiolibro.gymlog.data.Prefs
@@ -20,6 +21,7 @@ class AppContainer(app: Application) {
     val timer = RestTimer()
     val notifier = TimerNotifier(app)
     val backups = it.clubaudiolibro.gymlog.backup.BackupManager(app, repo)
+    val drive = DriveBackup(app, repo, backups.appVersion)
 
     init {
         scope.launch { repo.ensureSeeded() }
@@ -33,5 +35,7 @@ class GymLogApp : Application() {
     override fun onCreate() {
         super.onCreate()
         container = AppContainer(this)
+        // il controllo settimanale del backup su Drive gira solo se l'utente l'ha acceso
+        if (container.drive.enabled) DriveBackup.schedule(this)
     }
 }
