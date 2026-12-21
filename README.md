@@ -32,7 +32,7 @@ Kotlin, Jetpack Compose (Material 3), Room, Navigation Compose. `minSdk 31`.
 ```
 
 - Ad ogni push su `main` GitHub Actions compila e controlla l'app (`.github/workflows/build.yml`).
-- Ogni tag `vX.Y.Z` crea una Release con l'APK firmato `GymLog-vX.Y.Z.apk` (`.github/workflows/release.yml`). La versione nel tag deve essere uguale a `appVersionName` in `app/build.gradle.kts`.
+- **Release automatica**: quando su `main` arriva un `appVersionName` (in `app/build.gradle.kts`) che non ha ancora la sua Release, GitHub crea da solo il tag `vX.Y.Z` e la Release con l'APK firmato `GymLog-vX.Y.Z.apk` (`.github/workflows/release.yml`). Per pubblicare basta unire la PR che cambia la versione. Funziona ancora anche creando a mano un tag o una Release dal sito (la versione deve essere uguale al tag).
 - La chiave di firma è nei *secrets* della repo (`KEYSTORE_BASE64`, `KEYSTORE_PASSWORD`, `KEY_ALIAS`, `KEY_PASSWORD`): **non** va mai messa nel codice e **non** va cambiata, altrimenti gli aggiornamenti non si installano più sopra la versione precedente.
 
 ### Backup su Google Drive (configurazione una tantum)
