@@ -16,7 +16,13 @@ import androidx.compose.ui.platform.LocalUriHandler
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.text.SpanStyle
+import androidx.compose.ui.text.TextStyle
+import androidx.compose.ui.text.buildAnnotatedString
 import androidx.compose.ui.text.input.KeyboardType
+import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.text.withStyle
+import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
@@ -57,18 +63,28 @@ private const val STEP = 2.5
 
 /** Peso con − e + (2,5 kg); toccando il numero si scrive il valore esatto. */
 @Composable
-fun WeightStepper(value: Double?, onChange: (Double?) -> Unit, modifier: Modifier = Modifier, name: String = "Peso", prefix: String = "") {
+fun WeightStepper(
+    value: Double?, onChange: (Double?) -> Unit, modifier: Modifier = Modifier, name: String = "Peso", prefix: String = "",
+    buttonSize: Dp = 48.dp, style: TextStyle = Tk.weight, showUnit: Boolean = false,
+) {
     var editing by remember { mutableStateOf(false) }
     Row(modifier, verticalAlignment = Alignment.CenterVertically) {
-        StepButton(TkIcons.Minus, "Meno 2,5 kg, $name", enabled = value != null && value > 0) { onChange(((value ?: 0.0) - STEP).coerceAtLeast(0.0)) }
+        StepButton(TkIcons.Minus, "Meno 2,5 kg, $name", enabled = value != null && value > 0, size = buttonSize) { onChange(((value ?: 0.0) - STEP).coerceAtLeast(0.0)) }
         Box(
-            Modifier.weight(1f).heightIn(min = 48.dp).clickable(role = Role.Button) { editing = true }
+            Modifier.weight(1f).heightIn(min = buttonSize).clickable(role = Role.Button) { editing = true }
                 .semantics { contentDescription = "$name: " + (if (value == null) "non impostato" else Fmt.kg(value) + " chilogrammi") + ". Tocca per cambiare" },
             contentAlignment = Alignment.Center,
         ) {
-            Text(if (value == null) "–" else prefix + Fmt.kg(value), style = Tk.weight, color = Pista.Text, maxLines = 1)
+            if (value == null) Text("–", style = style, color = Pista.Text, maxLines = 1)
+            else Text(
+                buildAnnotatedString {
+                    append(prefix + Fmt.kg(value))
+                    if (showUnit) withStyle(SpanStyle(color = Pista.TextDim, fontSize = style.fontSize * 0.6f)) { append(" kg") }
+                },
+                style = style, color = Pista.Text, maxLines = 1,
+            )
         }
-        StepButton(TkIcons.Plus, "Più 2,5 kg, $name", enabled = (value ?: 0.0) < 9999) { onChange(((value ?: 0.0) + STEP).coerceAtMost(9999.0)) }
+        StepButton(TkIcons.Plus, "Più 2,5 kg, $name", enabled = (value ?: 0.0) < 9999, size = buttonSize) { onChange(((value ?: 0.0) + STEP).coerceAtMost(9999.0)) }
     }
     if (editing) {
         PromptDialog(
@@ -81,12 +97,12 @@ fun WeightStepper(value: Double?, onChange: (Double?) -> Unit, modifier: Modifie
 }
 
 @Composable
-private fun StepButton(icon: androidx.compose.ui.graphics.vector.ImageVector, description: String, enabled: Boolean, onClick: () -> Unit) {
+private fun StepButton(icon: androidx.compose.ui.graphics.vector.ImageVector, description: String, enabled: Boolean, size: Dp = 48.dp, onClick: () -> Unit) {
     Box(
-        Modifier.size(48.dp).clip(TkShape).background(Pista.Line).clickable(enabled = enabled, role = Role.Button, onClick = onClick)
+        Modifier.size(size).clip(TkShape).background(Pista.Line).clickable(enabled = enabled, role = Role.Button, onClick = onClick)
             .semantics { contentDescription = description },
         contentAlignment = Alignment.Center,
-    ) { TkIcon(icon, tint = if (enabled) Pista.Text else Pista.TextDim, size = 22.dp) }
+    ) { TkIcon(icon, tint = if (enabled) Pista.Text else Pista.TextDim, size = if (size < 48.dp) 20.dp else 22.dp) }
 }
 
 /** Serie, ripetizioni, peso e riscaldamento facoltativo. Ogni modifica valida si salva subito. */
@@ -140,12 +156,9 @@ fun ValuesEditor(initial: Values, onChange: (Values) -> Unit, modifier: Modifier
 /** «Istruzioni»: come si esegue, errori da evitare, video. Non compare se l'esercizio non ha niente di tutto questo. */
 @Composable
 fun ExerciseInfo(exercise: Exercise, onEdit: () -> Unit, modifier: Modifier = Modifier) {
-    val how = exercise.description?.trim().orEmpty()
-    val mistakes = exercise.notes?.trim().orEmpty()
+    if (!exercise.hasInfo()) return
     val url = Fmt.safeUrl(exercise.videoUrl)
-    if (how.isEmpty() && mistakes.isEmpty() && url == null) return
     var open by remember { mutableStateOf(false) }
-    val uri = LocalUriHandler.current
     Column(modifier.fillMaxWidth()) {
         Row(
             Modifier.fillMaxWidth().clip(TkShape).clickable(role = Role.Button) { open = !open }.heightIn(min = 44.dp),
@@ -155,26 +168,83 @@ fun ExerciseInfo(exercise: Exercise, onEdit: () -> Unit, modifier: Modifier = Mo
             Text("ISTRUZIONI", style = Tk.label, color = Pista.TextDim)
             if (url != null) TkIcon(TkIcons.External, tint = Pista.TextDim, size = 16.dp)
         }
-        if (open) {
-            Column(Modifier.padding(start = 4.dp, bottom = 4.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
-                if (how.isNotEmpty()) {
-                    Text("COME SI ESEGUE", style = Tk.label, color = Pista.TextDim)
-                    Text(how, style = Tk.body, color = Pista.Text)
-                }
-                if (mistakes.isNotEmpty()) {
-                    Text("ERRORI DA EVITARE", style = Tk.label, color = Pista.Amber)
-                    Text(mistakes, style = Tk.body, color = Pista.Text)
-                }
-                Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                    if (url != null) TkButton("Video", { uri.openUri(url) }, kind = BtnKind.Secondary, icon = TkIcons.External, compact = true)
-                    TkButton("Modifica", onEdit, kind = BtnKind.Secondary, icon = TkIcons.Edit, compact = true)
-                }
-            }
+        if (open) ExerciseInfoBody(exercise, onEdit)
+    }
+}
+
+private fun Exercise.hasInfo() = !description.isNullOrBlank() || !notes.isNullOrBlank() || Fmt.safeUrl(videoUrl) != null
+
+/** Il contenuto delle istruzioni: come si esegue, errori, pulsanti Video e Modifica. */
+@Composable
+private fun ExerciseInfoBody(exercise: Exercise, onEdit: () -> Unit) {
+    val how = exercise.description?.trim().orEmpty()
+    val mistakes = exercise.notes?.trim().orEmpty()
+    val url = Fmt.safeUrl(exercise.videoUrl)
+    val uri = LocalUriHandler.current
+    Column(Modifier.padding(start = 4.dp, bottom = 4.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
+        if (how.isNotEmpty()) {
+            Text("COME SI ESEGUE", style = Tk.label, color = Pista.TextDim)
+            Text(how, style = Tk.body, color = Pista.Text)
+        }
+        if (mistakes.isNotEmpty()) {
+            Text("ERRORI DA EVITARE", style = Tk.label, color = Pista.Amber)
+            Text(mistakes, style = Tk.body, color = Pista.Text)
+        }
+        Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+            if (url != null) TkButton("Video", { uri.openUri(url) }, kind = BtnKind.Secondary, icon = TkIcons.External, compact = true)
+            TkButton("Modifica", onEdit, kind = BtnKind.Secondary, icon = TkIcons.Edit, compact = true)
         }
     }
 }
 
-/** Scheda di un esercizio con i suoi valori (dentro un gruppo o un allenamento). */
+/** Casella numerica compatta senza etichetta visibile (l'etichetta resta per TalkBack). */
+@Composable
+private fun CompactNum(label: String, value: Int?, onChange: (Int?) -> Unit, width: Dp, height: Dp, fontSize: androidx.compose.ui.unit.TextUnit) {
+    var text by remember { mutableStateOf(value?.toString() ?: "") }
+    BasicTextField(
+        value = text,
+        onValueChange = { raw ->
+            val t = raw.filter { it.isDigit() }.take(3)
+            text = t
+            onChange(t.toIntOrNull())
+        },
+        singleLine = true,
+        textStyle = Tk.weight.copy(color = Pista.Text, textAlign = TextAlign.Center, fontSize = fontSize),
+        cursorBrush = SolidColor(Pista.Lime),
+        keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number),
+        modifier = Modifier.semantics { contentDescription = label },
+        decorationBox = { inner ->
+            Box(
+                Modifier.width(width).height(height).clip(TkShape).background(Pista.Bg).border(1.dp, Pista.LineStrong, TkShape),
+                contentAlignment = Alignment.Center,
+            ) { inner() }
+        },
+    )
+}
+
+/** Una riga «3 × 30   − 11 kg +». */
+@Composable
+private fun CompactValuesRow(
+    sets: Int?, reps: Int?, weight: Double?,
+    onSets: (Int?) -> Unit, onReps: (Int?) -> Unit, onWeight: (Double?) -> Unit,
+    modifier: Modifier = Modifier, height: Dp = 44.dp, warmup: Boolean = false,
+) {
+    val fs = if (height < 44.dp) 18.sp else 22.sp
+    val boxW = if (height < 44.dp) 40.dp else 46.dp
+    val pre = if (warmup) "riscaldamento" else ""
+    Row(modifier, verticalAlignment = Alignment.CenterVertically) {
+        CompactNum("Serie $pre".trim(), sets, onSets, boxW, height, fs)
+        Text("×", style = Tk.label.copy(fontSize = 16.sp), color = Pista.TextDim, modifier = Modifier.padding(horizontal = 5.dp))
+        CompactNum("Ripetizioni $pre".trim(), reps, onReps, boxW, height, fs)
+        Spacer(Modifier.width(10.dp))
+        WeightStepper(
+            weight, onWeight, Modifier.weight(1f, fill = false).widthIn(max = height * 2 + 80.dp),
+            name = if (warmup) "Peso riscaldamento" else "Peso", buttonSize = height, style = Tk.weight.copy(fontSize = fs), showUnit = true,
+        )
+    }
+}
+
+/** Scheda compatta di un esercizio con i suoi valori (dentro un gruppo o un allenamento). Ogni modifica valida si salva subito. */
 @Composable
 fun ExerciseValuesCard(
     exercise: Exercise,
@@ -187,14 +257,62 @@ fun ExerciseValuesCard(
     removeLabel: String = "Togli",
     color: androidx.compose.ui.graphics.Color = Pista.Surface,
 ) {
-    Column(modifier.fillMaxWidth().clip(TkShape).background(color).padding(14.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
-        Row(verticalAlignment = Alignment.CenterVertically) {
-            handle?.invoke()
-            Text(exercise.name.caps(), style = Tk.name, color = Pista.Text, modifier = Modifier.weight(1f).padding(start = if (handle != null) 4.dp else 0.dp))
-            if (onRemove != null) TkIconButton(TkIcons.Close, removeLabel, onRemove, tint = Pista.TextDim)
+    var v by remember { mutableStateOf(values) }
+    var wuOpen by remember { mutableStateOf(values.wuSets != null || values.wuReps != null || values.wuWeight != null) }
+    var infoOpen by remember { mutableStateOf(false) }
+    val update = { n: Values -> v = n; onValues(n) }
+    Column(modifier.fillMaxWidth().clip(TkShape).background(color).padding(start = 10.dp, end = 10.dp, top = 4.dp, bottom = 10.dp)) {
+        Row(Modifier.fillMaxWidth().heightIn(min = 36.dp), verticalAlignment = Alignment.CenterVertically) {
+            if (handle != null) Box(Modifier.size(32.dp, 36.dp), contentAlignment = Alignment.Center) { handle() }
+            Text(
+                exercise.name.caps(), style = Tk.name.copy(fontSize = 18.sp, lineHeight = 20.sp), color = Pista.Text,
+                maxLines = 2, overflow = TextOverflow.Ellipsis,
+                modifier = Modifier.weight(1f).padding(start = 4.dp),
+            )
+            if (exercise.hasInfo()) {
+                Box(Modifier.size(36.dp), contentAlignment = Alignment.Center) {
+                    TkIconButton(TkIcons.Info, if (infoOpen) "Chiudi istruzioni" else "Istruzioni di ${exercise.name}", { infoOpen = !infoOpen }, tint = if (infoOpen) Pista.Lime else Pista.TextDim)
+                }
+            }
+            if (onRemove != null) Box(Modifier.size(36.dp), contentAlignment = Alignment.Center) { TkIconButton(TkIcons.Close, removeLabel, onRemove, tint = Pista.TextDim) }
         }
-        ValuesEditor(values, onValues)
-        ExerciseInfo(exercise, onEditExercise)
+        Row(Modifier.fillMaxWidth().padding(top = 4.dp), verticalAlignment = Alignment.CenterVertically) {
+            CompactValuesRow(
+                v.sets, v.reps, v.weight,
+                { update(v.copy(sets = it)) }, { update(v.copy(reps = it)) }, { update(v.copy(weight = it)) },
+                Modifier.weight(1f),
+            )
+            if (!wuOpen) {
+                Row(
+                    Modifier.clip(TkShape).clickable(role = Role.Button) { wuOpen = true }.height(44.dp).padding(start = 8.dp, end = 2.dp)
+                        .semantics { contentDescription = "Aggiungi riscaldamento" },
+                    verticalAlignment = Alignment.CenterVertically,
+                ) {
+                    TkIcon(TkIcons.Plus, tint = Pista.Lime, size = 14.dp)
+                    Spacer(Modifier.width(3.dp))
+                    Text("RISC.", style = Tk.label.copy(fontSize = 13.sp), color = Pista.Lime)
+                }
+            }
+        }
+        if (wuOpen) {
+            Row(
+                Modifier.fillMaxWidth().padding(top = 6.dp).clip(TkShape).background(Pista.Bg).padding(start = 8.dp, top = 4.dp, bottom = 4.dp),
+                verticalAlignment = Alignment.CenterVertically,
+            ) {
+                Text("RISC.", style = Tk.label.copy(fontSize = 11.sp), color = Pista.TextDim, modifier = Modifier.width(40.dp))
+                CompactValuesRow(
+                    v.wuSets, v.wuReps, v.wuWeight,
+                    { update(v.copy(wuSets = it)) }, { update(v.copy(wuReps = it)) }, { update(v.copy(wuWeight = it)) },
+                    Modifier.weight(1f), height = 36.dp, warmup = true,
+                )
+                Box(Modifier.size(36.dp), contentAlignment = Alignment.Center) {
+                    TkIconButton(TkIcons.Close, "Togli il riscaldamento", {
+                        update(v.copy(wuSets = null, wuReps = null, wuWeight = null)); wuOpen = false
+                    }, tint = Pista.TextDim)
+                }
+            }
+        }
+        if (infoOpen) Box(Modifier.padding(top = 8.dp)) { ExerciseInfoBody(exercise, onEditExercise) }
     }
 }
 
