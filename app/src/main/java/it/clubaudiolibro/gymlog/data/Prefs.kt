@@ -25,6 +25,11 @@ class Prefs(context: Context) {
             sp.edit().putBoolean("stats_w", v.workouts).putBoolean("stats_a", v.activities).apply()
         }
 
+    /** Abbiamo già chiesto il permesso per le notifiche del timer? (Si chiede una volta sola.) */
+    var askedNotifications: Boolean
+        get() = sp.getBoolean("asked_notifications", false)
+        set(v) = sp.edit().putBoolean("asked_notifications", v).apply()
+
     /** Spunte dell'allenamento in corso (restano anche chiudendo l'app). */
     fun checked(workoutId: String): Set<String> = sp.getStringSet("checked.$workoutId", emptySet()) ?: emptySet()
 

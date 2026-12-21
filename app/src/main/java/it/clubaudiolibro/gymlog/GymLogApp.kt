@@ -4,6 +4,8 @@ import android.app.Application
 import it.clubaudiolibro.gymlog.data.GymDatabase
 import it.clubaudiolibro.gymlog.data.GymRepository
 import it.clubaudiolibro.gymlog.data.Prefs
+import it.clubaudiolibro.gymlog.timer.RestTimer
+import it.clubaudiolibro.gymlog.timer.TimerNotifier
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.SupervisorJob
@@ -15,6 +17,8 @@ class AppContainer(app: Application) {
     val db: GymDatabase = GymDatabase.create(app)
     val repo = GymRepository(db, scope)
     val prefs = Prefs(app)
+    val timer = RestTimer()
+    val notifier = TimerNotifier(app)
 
     init {
         scope.launch { repo.ensureSeeded() }

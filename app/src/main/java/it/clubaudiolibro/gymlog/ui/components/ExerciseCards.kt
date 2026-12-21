@@ -57,7 +57,7 @@ private const val STEP = 2.5
 
 /** Peso con − e + (2,5 kg); toccando il numero si scrive il valore esatto. */
 @Composable
-fun WeightStepper(value: Double?, onChange: (Double?) -> Unit, modifier: Modifier = Modifier, name: String = "Peso") {
+fun WeightStepper(value: Double?, onChange: (Double?) -> Unit, modifier: Modifier = Modifier, name: String = "Peso", prefix: String = "") {
     var editing by remember { mutableStateOf(false) }
     Row(modifier, verticalAlignment = Alignment.CenterVertically) {
         StepButton(TkIcons.Minus, "Meno 2,5 kg, $name", enabled = value != null && value > 0) { onChange(((value ?: 0.0) - STEP).coerceAtLeast(0.0)) }
@@ -66,7 +66,7 @@ fun WeightStepper(value: Double?, onChange: (Double?) -> Unit, modifier: Modifie
                 .semantics { contentDescription = "$name: " + (if (value == null) "non impostato" else Fmt.kg(value) + " chilogrammi") + ". Tocca per cambiare" },
             contentAlignment = Alignment.Center,
         ) {
-            Text(if (value == null) "–" else Fmt.kg(value), style = Tk.weight, color = Pista.Text, maxLines = 1)
+            Text(if (value == null) "–" else prefix + Fmt.kg(value), style = Tk.weight, color = Pista.Text, maxLines = 1)
         }
         StepButton(TkIcons.Plus, "Più 2,5 kg, $name", enabled = (value ?: 0.0) < 9999) { onChange(((value ?: 0.0) + STEP).coerceAtMost(9999.0)) }
     }

@@ -1,5 +1,13 @@
 package it.clubaudiolibro.gymlog.ui
 
+import android.Manifest
+import android.content.pm.PackageManager
+import androidx.activity.compose.rememberLauncherForActivityResult
+import androidx.activity.result.contract.ActivityResultContracts
+import androidx.core.content.ContextCompat
+import androidx.compose.ui.platform.LocalContext
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import it.clubaudiolibro.gymlog.data.DEFAULT_TIMER_PRESETS
 import androidx.compose.animation.EnterTransition
 import androidx.compose.animation.ExitTransition
 import androidx.compose.animation.core.tween
@@ -81,6 +89,30 @@ fun AppRoot(vm: MainViewModel) {
     val enter: () -> EnterTransition = { if (reduce) EnterTransition.None else fadeIn(tween(160)) }
     val exit: () -> ExitTransition = { if (reduce) ExitTransition.None else fadeOut(tween(100)) }
 
+    // ---- Timer di riposo: raggiungibile da ogni schermata
+    val data by vm.data.collectAsStateWithLifecycle()
+    val presets = data?.settings?.timerPresets?.takeIf { it.isNotEmpty() } ?: DEFAULT_TIMER_PRESETS
+    var timerSheet by remember { mutableStateOf(false) }
+    val askNotifications = rememberLauncherForActivityResult(ActivityResultContracts.RequestPermission()) { }
+    val ctx = LocalContext.current
+    val actions = remember(presets) {
+        TimerActions(
+            timer = vm.timer, presets = presets,
+            openSheet = { timerSheet = true },
+            start = { s ->
+                vm.timer.start(s)
+                // Il permesso per la notifica si chiede una sola volta, al primo timer.
+                if (!vm.prefs.askedNotifications) {
+                    vm.prefs.askedNotifications = true
+                    if (ContextCompat.checkSelfPermission(ctx, Manifest.permission.POST_NOTIFICATIONS) != PackageManager.PERMISSION_GRANTED) {
+                        askNotifications.launch(Manifest.permission.POST_NOTIFICATIONS)
+                    }
+                }
+            },
+            add = { vm.timer.add(it) }, stop = { vm.timer.stop() }, savePresets = { vm.saveTimerPresets(it) },
+        )
+    }
+    CompositionLocalProvider(LocalTimerActions provides actions) {
     Scaffold(
         containerColor = Pista.Bg,
         snackbarHost = {
@@ -113,12 +145,21 @@ fun AppRoot(vm: MainViewModel) {
             }
             composable(Routes.EsercizioNuovo) { ExerciseEditScreen(vm, null) { nav.popBackStack() } }
             composable("esercizio/{id}") { e -> ExerciseEditScreen(vm, e.arguments?.getString("id")) { nav.popBackStack() } }
+            composable("esegui/{id}") { e ->
+                RunScreen(
+                    vm, e.arguments!!.getString("id")!!, onBack = { nav.popBackStack() },
+                    onEditWorkout = { nav.navigate(Routes.allenamento(it)) }, onEditExercise = { nav.navigate(Routes.esercizio(it)) },
+                    onFinished = { nav.goTab(Routes.Diario) },
+                )
+            }
             composable(Routes.Statistiche) { Placeholder("Statistiche") }
             composable(Routes.Altro) { MoreScreen(vm) { nav.navigate(it) } }
             composable(Routes.Muscoli) { ListsScreen(vm, ListKind.Muscles) { nav.popBackStack() } }
             composable(Routes.Attrezzi) { ListsScreen(vm, ListKind.Equipment) { nav.popBackStack() } }
             composable(Routes.Attivita) { ActivitiesScreen(vm) { nav.popBackStack() } }
         }
+    }
+    if (timerSheet) TimerSheet(onDismiss = { timerSheet = false })
     }
 }
 
