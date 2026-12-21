@@ -95,7 +95,19 @@ fun AppRoot(vm: MainViewModel) {
             enterTransition = { enter() }, exitTransition = { exit() }, popEnterTransition = { enter() }, popExitTransition = { exit() },
         ) {
             composable(Routes.Diario) { Placeholder("Diario") }
-            composable(Routes.Allenamenti) { Placeholder("Allenamenti") }
+            composable(Routes.Allenamenti) {
+                WorkoutsScreen(vm, onOpenWorkout = { nav.navigate(Routes.allenamento(it)) }, onOpenGroup = { nav.navigate(Routes.gruppo(it)) }, onRun = { nav.navigate(Routes.esegui(it)) })
+            }
+            composable("allenamento/{id}") { e ->
+                WorkoutEditScreen(
+                    vm, e.arguments!!.getString("id")!!, onBack = { nav.popBackStack() }, onRun = { nav.navigate(Routes.esegui(it)) },
+                    onOpenGroup = { nav.navigate(Routes.gruppo(it)) }, onEditExercise = { nav.navigate(Routes.esercizio(it)) },
+                    onOpenWorkout = { nav.navigate(Routes.allenamento(it)) { popUpTo(Routes.Allenamenti) } },
+                )
+            }
+            composable("gruppo/{id}") { e ->
+                GroupEditScreen(vm, e.arguments!!.getString("id")!!, onBack = { nav.popBackStack() }, onEditExercise = { nav.navigate(Routes.esercizio(it)) })
+            }
             composable(Routes.Esercizi) {
                 ExercisesScreen(vm, onOpen = { nav.navigate(Routes.esercizio(it)) }, onNew = { nav.navigate(Routes.EsercizioNuovo) })
             }

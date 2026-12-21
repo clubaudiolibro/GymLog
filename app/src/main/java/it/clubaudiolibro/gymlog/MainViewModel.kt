@@ -7,7 +7,17 @@ import it.clubaudiolibro.gymlog.data.AppData
 import it.clubaudiolibro.gymlog.data.Equipment
 import it.clubaudiolibro.gymlog.data.Exercise
 import it.clubaudiolibro.gymlog.data.ExerciseInput
+import it.clubaudiolibro.gymlog.data.ExerciseGroup
+import it.clubaudiolibro.gymlog.data.GroupItem
+import it.clubaudiolibro.gymlog.data.KIND_EXERCISE
+import it.clubaudiolibro.gymlog.data.KIND_GROUP
 import it.clubaudiolibro.gymlog.data.ListKind
+import it.clubaudiolibro.gymlog.data.Values
+import it.clubaudiolibro.gymlog.data.Workout
+import it.clubaudiolibro.gymlog.data.WorkoutItem
+import it.clubaudiolibro.gymlog.domain.activeWorkouts
+import it.clubaudiolibro.gymlog.domain.itemsOfGroup
+import it.clubaudiolibro.gymlog.domain.itemsOfWorkout
 import it.clubaudiolibro.gymlog.data.Muscle
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.flow.MutableSharedFlow
@@ -70,4 +80,59 @@ class MainViewModel(private val c: AppContainer) : ViewModel() {
     fun createActivity(name: String) = run("Attività aggiunta") { repo.createActivity(name) }
     fun renameActivity(a: ActivityType, name: String) = run { repo.renameActivity(a, name) }
     fun trashActivity(a: ActivityType) = run("Attività spostata nel cestino") { repo.trashActivity(a) }
+
+    // ---- Valori (serie, ripetizioni, peso, riscaldamento): si salvano subito
+    fun setGroupItemValues(id: String, v: Values) = run { repo.setGroupItemValues(id, v) }
+    fun setWorkoutItemValues(id: String, v: Values) = run { repo.setWorkoutItemValues(id, v) }
+    fun updateExerciseNotes(exerciseId: String, notes: String) = run { repo.updateExerciseNotes(exerciseId, notes) }
+
+    // ---- Gruppi di esercizi
+    fun createGroup(name: String, onDone: (String) -> Unit) = run { onDone(repo.createGroup(name)) }
+    fun renameGroup(g: ExerciseGroup, name: String) = run { repo.renameGroup(g, name) }
+    fun trashGroup(g: ExerciseGroup, onDone: () -> Unit) = run("Gruppo spostato nel cestino") { repo.trashGroup(g); onDone() }
+
+    fun addExerciseToGroup(groupId: String, exerciseId: String) = run {
+        val d = data.value ?: return@run
+        val pos = (d.groupItems.filter { it.groupId == groupId }.maxOfOrNull { it.position } ?: 0) + 10
+        repo.addExerciseToGroup(groupId, exerciseId, pos)
+    }
+
+    fun removeGroupItem(id: String) = run { repo.removeGroupItem(id) }
+    fun reorderGroupItems(groupId: String, orderedIds: List<String>) = run {
+        val d = data.value ?: return@run
+        repo.reorderGroupItems(d.itemsOfGroup(groupId), orderedIds)
+    }
+
+    // ---- Allenamenti
+    fun createWorkout(name: String, onDone: (String) -> Unit) = run {
+        val d = data.value ?: return@run
+        onDone(repo.createWorkout(name, (d.workouts.maxOfOrNull { it.position } ?: 0) + 10))
+    }
+
+    fun renameWorkout(w: Workout, name: String) = run { repo.renameWorkout(w, name) }
+    fun trashWorkout(w: Workout, onDone: () -> Unit) = run("Allenamento spostato nel cestino") { repo.trashWorkout(w); onDone() }
+
+    fun duplicateWorkout(w: Workout, name: String, onDone: (String) -> Unit) = run("Allenamento duplicato") {
+        val d = data.value ?: return@run
+        val pos = (d.workouts.maxOfOrNull { it.position } ?: 0) + 10
+        onDone(repo.duplicateWorkout(w, d.workoutItems.filter { it.workoutId == w.id }, name, pos))
+    }
+
+    fun reorderWorkouts(orderedIds: List<String>) = run {
+        val d = data.value ?: return@run
+        repo.reorderWorkouts(d.activeWorkouts(), orderedIds)
+    }
+
+    fun addWorkoutItem(workoutId: String, kind: String, refId: String) = run {
+        val d = data.value ?: return@run
+        val pos = (d.workoutItems.filter { it.workoutId == workoutId }.maxOfOrNull { it.position } ?: 0) + 10
+        require(kind == KIND_GROUP || kind == KIND_EXERCISE)
+        repo.addWorkoutItem(workoutId, kind, refId, pos)
+    }
+
+    fun removeWorkoutItem(id: String) = run { repo.removeWorkoutItem(id) }
+    fun reorderWorkoutItems(workoutId: String, orderedIds: List<String>) = run {
+        val d = data.value ?: return@run
+        repo.reorderWorkoutItems(d.itemsOfWorkout(workoutId), orderedIds)
+    }
 }
