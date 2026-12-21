@@ -1,14 +1,20 @@
 name: Release
 
-# Quando si crea un tag come v1.0.0 compila l'APK firmato e lo pubblica nelle Release di GitHub
+# Quando si crea un tag come v1.0.0 (anche pubblicando una Release dal sito di GitHub) compila l'APK firmato e lo pubblica nelle Release di GitHub
 # con il nome GymLog-v1.0.0.apk. La chiave di firma sta nei «secrets» della repo (mai nel codice):
 #   KEYSTORE_BASE64, KEYSTORE_PASSWORD, KEY_ALIAS, KEY_PASSWORD
 on:
   push:
     tags: ['v*.*.*']
+  release:
+    types: [published]
 
 permissions:
   contents: write
+
+# Una Release creata dal sito crea anche il tag: le due esecuzioni dello stesso tag non si sovrappongono.
+concurrency:
+  group: release-${{ github.ref_name }}
 
 jobs:
   release:
@@ -62,6 +68,10 @@ jobs:
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
-          gh release create "$GITHUB_REF_NAME" "GymLog-${GITHUB_REF_NAME}.apk" \
-            --title "GymLog $GITHUB_REF_NAME" \
-            --notes "APK firmato di GymLog $GITHUB_REF_NAME. Istruzioni di installazione nel README."
+          if gh release view "$GITHUB_REF_NAME" > /dev/null 2>&1; then
+            gh release upload "$GITHUB_REF_NAME" "GymLog-${GITHUB_REF_NAME}.apk" --clobber
+          else
+            gh release create "$GITHUB_REF_NAME" "GymLog-${GITHUB_REF_NAME}.apk" \
+              --title "GymLog $GITHUB_REF_NAME" \
+              --notes "APK firmato di GymLog $GITHUB_REF_NAME. Istruzioni di installazione nel README."
+          fi
