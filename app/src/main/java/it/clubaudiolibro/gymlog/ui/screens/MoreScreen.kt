@@ -40,6 +40,11 @@ fun MoreScreen(vm: MainViewModel, onOpen: (String) -> Unit) = WithData(vm) { d -
                 if (w.days == null) "Nessun peso inserito" else if (w.due) "Da aggiornare" else "Ultimo: ${Fmt.kg(d.measurementsSorted().first().weight)} kg, con il grafico",
                 "altro/peso",
             )
+            val now = java.time.Instant.now()
+            Row(TkIcons.Download, "Backup", if (d.backupOverdue(now)) "Da fare · " + d.backupStatusText(now) else d.backupStatusText(now), "altro/backup")
+            Row(TkIcons.Trash, "Cestino", count(d.trashItems().size), "altro/cestino")
+            SectionLabel("App")
+            Row(TkIcons.Sliders, "Impostazioni", "Timer di riposo e versione", "altro/impostazioni")
         }
     }
 }
