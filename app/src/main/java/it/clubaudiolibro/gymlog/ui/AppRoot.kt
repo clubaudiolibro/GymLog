@@ -29,6 +29,8 @@ import androidx.navigation.compose.composable
 import androidx.navigation.compose.currentBackStackEntryAsState
 import androidx.navigation.compose.rememberNavController
 import it.clubaudiolibro.gymlog.MainViewModel
+import it.clubaudiolibro.gymlog.data.ListKind
+import it.clubaudiolibro.gymlog.ui.screens.*
 import it.clubaudiolibro.gymlog.ui.components.*
 import it.clubaudiolibro.gymlog.ui.theme.*
 
@@ -94,9 +96,16 @@ fun AppRoot(vm: MainViewModel) {
         ) {
             composable(Routes.Diario) { Placeholder("Diario") }
             composable(Routes.Allenamenti) { Placeholder("Allenamenti") }
-            composable(Routes.Esercizi) { Placeholder("Esercizi") }
+            composable(Routes.Esercizi) {
+                ExercisesScreen(vm, onOpen = { nav.navigate(Routes.esercizio(it)) }, onNew = { nav.navigate(Routes.EsercizioNuovo) })
+            }
+            composable(Routes.EsercizioNuovo) { ExerciseEditScreen(vm, null) { nav.popBackStack() } }
+            composable("esercizio/{id}") { e -> ExerciseEditScreen(vm, e.arguments?.getString("id")) { nav.popBackStack() } }
             composable(Routes.Statistiche) { Placeholder("Statistiche") }
-            composable(Routes.Altro) { Placeholder("Altro") }
+            composable(Routes.Altro) { MoreScreen(vm) { nav.navigate(it) } }
+            composable(Routes.Muscoli) { ListsScreen(vm, ListKind.Muscles) { nav.popBackStack() } }
+            composable(Routes.Attrezzi) { ListsScreen(vm, ListKind.Equipment) { nav.popBackStack() } }
+            composable(Routes.Attivita) { ActivitiesScreen(vm) { nav.popBackStack() } }
         }
     }
 }
