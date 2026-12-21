@@ -13,6 +13,7 @@ import it.clubaudiolibro.gymlog.data.KIND_EXERCISE
 import it.clubaudiolibro.gymlog.data.KIND_GROUP
 import it.clubaudiolibro.gymlog.data.ListKind
 import it.clubaudiolibro.gymlog.data.Values
+import it.clubaudiolibro.gymlog.timer.RestTimer
 import it.clubaudiolibro.gymlog.data.Workout
 import it.clubaudiolibro.gymlog.data.WorkoutItem
 import it.clubaudiolibro.gymlog.domain.activeWorkouts
@@ -30,6 +31,7 @@ import kotlinx.coroutines.launch
 class MainViewModel(private val c: AppContainer) : ViewModel() {
     val data: StateFlow<AppData?> = c.repo.data
     val prefs = c.prefs
+    val timer: RestTimer = c.timer
 
     private val _messages = MutableSharedFlow<String>(extraBufferCapacity = 8)
     /** Messaggi brevi da mostrare in basso («Stelline salvate»). */
@@ -134,5 +136,25 @@ class MainViewModel(private val c: AppContainer) : ViewModel() {
     fun reorderWorkoutItems(workoutId: String, orderedIds: List<String>) = run {
         val d = data.value ?: return@run
         repo.reorderWorkoutItems(d.itemsOfWorkout(workoutId), orderedIds)
+    }
+
+    // ---- Timer di riposo: preset
+    /** Salva i preset (secondi, da 1 s a 60 min, senza doppioni, in ordine). Ne serve almeno uno. */
+    fun saveTimerPresets(list: List<Int>) = run {
+        val d = data.value ?: return@run
+        val clean = list.filter { it in 1..3600 }.distinct().sorted()
+        if (clean.isEmpty()) { say("Serve almeno un preset."); return@run }
+        repo.saveSettings(d.settings.copy(timerPresets = clean))
+    }
+
+    // ---- Diario (dall'esecuzione): crea la voce di oggi e dà l'id per le stelline
+    fun completeWorkout(w: Workout, day: String, onDone: (String) -> Unit) = run {
+        val id = repo.addDiaryEntry(day, workout = w)
+        onDone(id)
+    }
+
+    fun setDiaryStars(entryId: String, stars: Int?) = run("Stelline salvate") {
+        val entry = data.value?.diary?.firstOrNull { it.id == entryId } ?: repo.snapshot().diary.first { it.id == entryId }
+        repo.setDiaryStars(entry, stars)
     }
 }

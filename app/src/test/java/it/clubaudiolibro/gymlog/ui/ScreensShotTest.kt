@@ -8,6 +8,7 @@ import androidx.test.core.app.ApplicationProvider
 import it.clubaudiolibro.gymlog.GymLogApp
 import it.clubaudiolibro.gymlog.MainViewModel
 import it.clubaudiolibro.gymlog.ui.screens.*
+import it.clubaudiolibro.gymlog.ui.components.TimerSheet
 import it.clubaudiolibro.gymlog.ui.theme.GymLogTheme
 import it.clubaudiolibro.gymlog.ui.theme.Pista
 import org.junit.Rule
@@ -63,4 +64,26 @@ class ScreensShotTest {
     @Test fun gruppo() { val (vm, ids) = setup(); show(vm) { GroupEditScreen(vm, ids.groupGambe, {}, {}) }; rule.shot("gruppo") }
 
     @Test fun altro() { val (vm, _) = setup(); show(vm) { MoreScreen(vm) {} }; rule.shot("altro") }
+
+    private fun withTimer(vm: MainViewModel, content: @androidx.compose.runtime.Composable () -> Unit): @androidx.compose.runtime.Composable () -> Unit = {
+        val a = it.clubaudiolibro.gymlog.ui.components.TimerActions(
+            vm.timer, listOf(60, 90, 120), {}, { s -> vm.timer.start(s) }, { s -> vm.timer.add(s) }, { vm.timer.stop() }, {},
+        )
+        androidx.compose.runtime.CompositionLocalProvider(it.clubaudiolibro.gymlog.ui.components.LocalTimerActions provides a) { content() }
+    }
+
+    @Test fun esecuzione() {
+        val (vm, ids) = setup()
+        vm.timer.start(64)
+        show(vm, withTimer(vm) { RunScreen(vm, ids.pull, {}, {}, {}, {}) })
+        rule.shot("esecuzione")
+    }
+
+    @Test fun timerFoglio() {
+        val (vm, _) = setup()
+        vm.timer.start(90)
+        show(vm, withTimer(vm) { WithData(vm) { _ -> TimerSheet {} } })
+        rule.waitForIdle()
+        rule.shot("timer-foglio")
+    }
 }

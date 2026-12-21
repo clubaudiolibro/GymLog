@@ -19,6 +19,22 @@ class MainActivity : ComponentActivity() {
         viewModelFactory { initializer { MainViewModel((application as GymLogApp).container) } }
     }
 
+    private val container get() = (application as GymLogApp).container
+
+    /** Torni nell'app: la notifica non serve più. */
+    override fun onStart() {
+        super.onStart()
+        container.notifier.cancel()
+    }
+
+    /** Esci dall'app mentre il timer corre: notifica silenziosa con il conto alla rovescia di sistema. */
+    override fun onStop() {
+        super.onStop()
+        container.timer.finishIfDue()
+        val remaining = container.timer.remainingMs()
+        if (remaining > 0) container.notifier.show(remaining)
+    }
+
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         enableEdgeToEdge(
