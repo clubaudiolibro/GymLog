@@ -6,6 +6,7 @@ import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.Text
 import androidx.compose.runtime.*
+import androidx.compose.runtime.saveable.listSaver
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -19,6 +20,8 @@ import it.clubaudiolibro.gymlog.ui.components.*
 import it.clubaudiolibro.gymlog.ui.theme.*
 
 private val EFFICACY = listOf("bassa" to "Bassa", "media" to "Media", "alta" to "Alta")
+
+private val IdsSaver = listSaver<Set<String>, String>(save = { it.toList() }, restore = { it.toSet() })
 
 /** Scheda di un esercizio, nuovo (id = null) o esistente. */
 @OptIn(ExperimentalLayoutApi::class)
@@ -39,13 +42,14 @@ fun ExerciseEditScreen(vm: MainViewModel, id: String?, onClose: () -> Unit) = Wi
             videoUrl = exercise?.videoUrl ?: "", notes = exercise?.notes ?: "",
         )
     }
-    var name by remember(id) { mutableStateOf(initial.name) }
-    var muscleIds by remember(id) { mutableStateOf(initial.muscleIds) }
-    var equipmentId by remember(id) { mutableStateOf(initial.equipmentId) }
-    var efficacy by remember(id) { mutableStateOf(initial.efficacy) }
-    var description by remember(id) { mutableStateOf(initial.description) }
-    var videoUrl by remember(id) { mutableStateOf(initial.videoUrl) }
-    var notes by remember(id) { mutableStateOf(initial.notes) }
+    // rememberSaveable: il testo non ancora salvato resta anche ruotando il telefono o se Android chiude l'app in background
+    var name by rememberSaveable(id) { mutableStateOf(initial.name) }
+    var muscleIds by rememberSaveable(id, stateSaver = IdsSaver) { mutableStateOf(initial.muscleIds) }
+    var equipmentId by rememberSaveable(id) { mutableStateOf(initial.equipmentId) }
+    var efficacy by rememberSaveable(id) { mutableStateOf(initial.efficacy) }
+    var description by rememberSaveable(id) { mutableStateOf(initial.description) }
+    var videoUrl by rememberSaveable(id) { mutableStateOf(initial.videoUrl) }
+    var notes by rememberSaveable(id) { mutableStateOf(initial.notes) }
     val current = ExerciseInput(name, muscleIds, equipmentId, efficacy, description, videoUrl, notes)
     var saving by remember { mutableStateOf(false) }
     val dirty = !saving && current != initial
@@ -60,7 +64,7 @@ fun ExerciseEditScreen(vm: MainViewModel, id: String?, onClose: () -> Unit) = Wi
 
     fun doSave() {
         saving = true
-        vm.saveExercise(exercise, current.copy(videoUrl = Fmt.safeUrl(videoUrl) ?: ""), onClose)
+        vm.saveExercise(exercise, current.copy(videoUrl = Fmt.safeUrl(videoUrl) ?: ""), onError = { saving = false }, onDone = onClose)
     }
 
     fun trySave() {
@@ -145,7 +149,7 @@ fun ExerciseEditScreen(vm: MainViewModel, id: String?, onClose: () -> Unit) = Wi
         ConfirmDialog(
             "Spostare nel cestino?",
             "«${exercise.name}» sparirà da elenchi, gruppi e allenamenti. Potrai ripristinarlo dal cestino con tutti i suoi valori.",
-            "Sposta nel cestino", { askTrash = false; saving = true; vm.trashExercise(exercise, onClose) }, { askTrash = false }, danger = true,
+            "Sposta nel cestino", { askTrash = false; saving = true; vm.trashExercise(exercise, onError = { saving = false }, onDone = onClose) }, { askTrash = false }, danger = true,
         )
     }
     newListKind?.let { kind ->

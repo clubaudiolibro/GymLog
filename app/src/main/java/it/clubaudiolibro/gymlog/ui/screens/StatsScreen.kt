@@ -15,7 +15,6 @@ import it.clubaudiolibro.gymlog.MainViewModel
 import it.clubaudiolibro.gymlog.domain.*
 import it.clubaudiolibro.gymlog.ui.components.*
 import it.clubaudiolibro.gymlog.ui.theme.*
-import java.time.LocalDate
 
 private val MONTHS_LOWER = listOf("gennaio", "febbraio", "marzo", "aprile", "maggio", "giugno", "luglio", "agosto", "settembre", "ottobre", "novembre", "dicembre")
 
@@ -23,7 +22,7 @@ private val MONTHS_LOWER = listOf("gennaio", "febbraio", "marzo", "aprile", "mag
 @Composable
 fun StatsScreen(vm: MainViewModel) {
     WithData(vm) { d ->
-        val today = remember { LocalDate.now() }
+        val today = rememberToday()
         var kinds by remember { mutableStateOf(vm.prefs.statsKinds) }
         val s = d.computeStats(kinds, today)
         val both = kinds.workouts && kinds.activities

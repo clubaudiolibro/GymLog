@@ -50,8 +50,9 @@ fun parseWeight(raw: String): Double? {
 @Composable
 fun WeightScreen(vm: MainViewModel, onBack: () -> Unit) {
     WithData(vm) { d ->
-        val today = remember { LocalDate.now() }
-        var day by rememberSaveable { mutableStateOf(today.toString()) }
+        val today = rememberToday()
+        var chosenDay by rememberSaveable { mutableStateOf<String?>(null) } // null = oggi
+        val day = chosenDay ?: today.toString()
         val existing = d.measurements.firstOrNull { it.day == day }
         var text by remember(day, existing?.id) { mutableStateOf(existing?.weight?.let { Fmt.kg(it) } ?: "") }
         var error by remember { mutableStateOf<String?>(null) }
@@ -84,7 +85,7 @@ fun WeightScreen(vm: MainViewModel, onBack: () -> Unit) {
                     SectionLabel("Storico", Modifier.padding(top = 8.dp, bottom = 0.dp))
                     for (m in shown) {
                         ListRow(
-                            Fmt.date(m.day), subtitle = Fmt.kg(m.weight) + " kg", onClick = { day = m.day },
+                            Fmt.date(m.day), subtitle = Fmt.kg(m.weight) + " kg", onClick = { chosenDay = m.day },
                             trailing = { TkIconButton(TkIcons.Trash, "Elimina il peso del ${Fmt.date(m.day)}", { deleting = m }, tint = Pista.TextDim) },
                         )
                     }
@@ -103,7 +104,7 @@ fun WeightScreen(vm: MainViewModel, onBack: () -> Unit) {
                 onDismissRequest = { picking = false },
                 confirmButton = {
                     TkButton("OK", {
-                        state.selectedDateMillis?.let { day = Instant.ofEpochMilli(it).atZone(ZoneOffset.UTC).toLocalDate().toString() }
+                        state.selectedDateMillis?.let { chosenDay = Instant.ofEpochMilli(it).atZone(ZoneOffset.UTC).toLocalDate().toString() }
                         picking = false
                     }, compact = true, modifier = Modifier.padding(end = 8.dp, bottom = 8.dp))
                 },

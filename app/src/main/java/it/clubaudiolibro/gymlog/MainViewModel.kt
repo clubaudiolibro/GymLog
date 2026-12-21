@@ -48,7 +48,7 @@ class MainViewModel(private val c: AppContainer) : ViewModel() {
     fun say(text: String) { _messages.tryEmit(text) }
 
     /** Esegue un'operazione sui dati; se fallisce avvisa e lascia tutto com'era. */
-    fun run(ok: String? = null, block: suspend () -> Unit) {
+    fun run(ok: String? = null, onError: () -> Unit = {}, block: suspend () -> Unit) {
         viewModelScope.launch {
             try {
                 block()
@@ -57,6 +57,7 @@ class MainViewModel(private val c: AppContainer) : ViewModel() {
                 throw e
             } catch (e: Exception) {
                 say("Operazione non riuscita. Riprova.")
+                onError()
             }
         }
     }
@@ -64,12 +65,12 @@ class MainViewModel(private val c: AppContainer) : ViewModel() {
     private val repo get() = c.repo
 
     // ---- Esercizi
-    fun saveExercise(existing: Exercise?, input: ExerciseInput, onDone: () -> Unit) = run(if (existing == null) "Esercizio creato" else "Modifiche salvate") {
+    fun saveExercise(existing: Exercise?, input: ExerciseInput, onError: () -> Unit = {}, onDone: () -> Unit) = run(if (existing == null) "Esercizio creato" else "Modifiche salvate", onError) {
         if (existing == null) repo.createExercise(input) else repo.updateExercise(existing, input)
         onDone()
     }
 
-    fun trashExercise(e: Exercise, onDone: () -> Unit) = run("Esercizio spostato nel cestino") {
+    fun trashExercise(e: Exercise, onError: () -> Unit = {}, onDone: () -> Unit) = run("Esercizio spostato nel cestino", onError) {
         repo.trashExercise(e)
         onDone()
     }
@@ -156,7 +157,7 @@ class MainViewModel(private val c: AppContainer) : ViewModel() {
     }
 
     // ---- Diario (dall'esecuzione): crea la voce di oggi e dà l'id per le stelline
-    fun completeWorkout(w: Workout, day: String, onDone: (String) -> Unit) = run {
+    fun completeWorkout(w: Workout, day: String, onError: () -> Unit = {}, onDone: (String) -> Unit) = run(onError = onError) {
         val id = repo.addDiaryEntry(day, workout = w)
         onDone(id)
     }

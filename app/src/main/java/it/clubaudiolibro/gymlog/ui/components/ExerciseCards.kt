@@ -105,12 +105,14 @@ private fun StepButton(icon: androidx.compose.ui.graphics.vector.ImageVector, de
     ) { TkIcon(icon, tint = if (enabled) Pista.Text else Pista.TextDim, size = if (size < 48.dp) 20.dp else 22.dp) }
 }
 
-/** Serie, ripetizioni, peso e riscaldamento facoltativo. Ogni modifica valida si salva subito. */
+/**
+ * Serie, ripetizioni, peso e riscaldamento facoltativo. Ogni modifica valida si salva subito.
+ * I valori li tiene chi lo usa: così non può risalvare un peso vecchio cambiato altrove nella stessa scheda.
+ */
 @Composable
-fun ValuesEditor(initial: Values, onChange: (Values) -> Unit, modifier: Modifier = Modifier) {
-    var v by remember { mutableStateOf(initial) }
-    var wuOpen by remember { mutableStateOf(initial.wuSets != null || initial.wuReps != null || initial.wuWeight != null) }
-    val update = { n: Values -> v = n; onChange(n) }
+fun ValuesEditor(v: Values, onChange: (Values) -> Unit, modifier: Modifier = Modifier) {
+    var wuOpen by remember { mutableStateOf(v.wuSets != null || v.wuReps != null || v.wuWeight != null) }
+    val update = onChange
     Column(modifier, verticalArrangement = Arrangement.spacedBy(10.dp)) {
         Row(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalAlignment = Alignment.Bottom) {
             NumField("Serie", v.sets, { update(v.copy(sets = it)) }, Modifier.width(64.dp))
