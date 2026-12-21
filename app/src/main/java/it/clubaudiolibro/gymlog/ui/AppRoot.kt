@@ -126,7 +126,7 @@ fun AppRoot(vm: MainViewModel) {
             nav, startDestination = Routes.Diario, modifier = Modifier.padding(pad).fillMaxSize(),
             enterTransition = { enter() }, exitTransition = { exit() }, popEnterTransition = { enter() }, popExitTransition = { exit() },
         ) {
-            composable(Routes.Diario) { DiaryScreen(vm, onOpenBackup = { nav.goTab(Routes.Altro) }, onOpenWeight = { nav.goTab(Routes.Altro) }) }
+            composable(Routes.Diario) { DiaryScreen(vm, onOpenBackup = { nav.goTab(Routes.Altro) }, onOpenWeight = { nav.navigate(Routes.Peso) }) }
             composable(Routes.Allenamenti) {
                 WorkoutsScreen(vm, onOpenWorkout = { nav.navigate(Routes.allenamento(it)) }, onOpenGroup = { nav.navigate(Routes.gruppo(it)) }, onRun = { nav.navigate(Routes.esegui(it)) })
             }
@@ -152,7 +152,8 @@ fun AppRoot(vm: MainViewModel) {
                     onFinished = { nav.goTab(Routes.Diario) },
                 )
             }
-            composable(Routes.Statistiche) { Placeholder("Statistiche") }
+            composable(Routes.Statistiche) { StatsScreen(vm) }
+            composable(Routes.Peso) { WeightScreen(vm) { nav.popBackStack() } }
             composable(Routes.Altro) { MoreScreen(vm) { nav.navigate(it) } }
             composable(Routes.Muscoli) { ListsScreen(vm, ListKind.Muscles) { nav.popBackStack() } }
             composable(Routes.Attrezzi) { ListsScreen(vm, ListKind.Equipment) { nav.popBackStack() } }

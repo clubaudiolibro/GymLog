@@ -88,4 +88,15 @@ class ScreensShotTest {
     }
 
     @Test fun diario() { val (vm, _) = setup(); show(vm, withTimer(vm) { DiaryScreen(vm, {}, {}) }); rule.shot("diario") }
+
+    @Test fun statistiche() { val (vm, _) = setup(); show(vm, withTimer(vm) { StatsScreen(vm) }); rule.shot("statistiche") }
+
+    @Test fun peso() {
+        val (vm, _) = setup()
+        val today = java.time.LocalDate.now()
+        for (i in listOf(40, 33, 26, 19, 12, 5, 1)) vm.saveMeasurement(today.minusDays(i.toLong()).toString(), 82.0 - i / 10.0)
+        show(vm, withTimer(vm) { WeightScreen(vm) {} })
+        rule.waitForIdle()
+        rule.shot("peso")
+    }
 }

@@ -6,6 +6,7 @@ import it.clubaudiolibro.gymlog.data.ActivityType
 import it.clubaudiolibro.gymlog.data.AppData
 import it.clubaudiolibro.gymlog.data.DiaryEntry
 import it.clubaudiolibro.gymlog.data.Equipment
+import it.clubaudiolibro.gymlog.data.Measurement
 import it.clubaudiolibro.gymlog.data.Exercise
 import it.clubaudiolibro.gymlog.data.ExerciseInput
 import it.clubaudiolibro.gymlog.data.ExerciseGroup
@@ -162,4 +163,14 @@ class MainViewModel(private val c: AppContainer) : ViewModel() {
     fun addActivityEntry(day: String, a: ActivityType) = run("Attività aggiunta") { repo.addDiaryEntry(day, activity = a) }
 
     fun deleteDiaryEntry(entry: DiaryEntry) = run("Voce eliminata") { repo.deleteDiaryEntry(entry) }
+
+    // ---- Peso corporeo
+    /** Un peso al giorno: se per quel giorno c'è già una pesata la aggiorna. */
+    fun saveMeasurement(day: String, weight: Double, onDone: () -> Unit = {}) = run("Peso salvato") {
+        val existing = (data.value ?: repo.snapshot()).measurements.firstOrNull { it.day == day }
+        repo.saveMeasurement(existing, day, weight)
+        onDone()
+    }
+
+    fun deleteMeasurement(m: Measurement) = run("Peso eliminato") { repo.deleteMeasurement(m) }
 }
