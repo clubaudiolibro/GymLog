@@ -1,0 +1,138 @@
+package it.clubaudiolibro.gymlog.ui
+
+import androidx.compose.animation.EnterTransition
+import androidx.compose.animation.ExitTransition
+import androidx.compose.animation.core.tween
+import androidx.compose.animation.fadeIn
+import androidx.compose.animation.fadeOut
+import androidx.compose.foundation.background
+import androidx.compose.foundation.clickable
+import androidx.compose.foundation.layout.*
+import androidx.compose.material3.Scaffold
+import androidx.compose.material3.SnackbarHost
+import androidx.compose.material3.SnackbarHostState
+import androidx.compose.material3.Snackbar
+import androidx.compose.material3.Text
+import androidx.compose.runtime.*
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.vector.ImageVector
+import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.selected
+import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.ui.unit.dp
+import androidx.navigation.NavGraph.Companion.findStartDestination
+import androidx.navigation.NavHostController
+import androidx.navigation.compose.NavHost
+import androidx.navigation.compose.composable
+import androidx.navigation.compose.currentBackStackEntryAsState
+import androidx.navigation.compose.rememberNavController
+import it.clubaudiolibro.gymlog.MainViewModel
+import it.clubaudiolibro.gymlog.ui.components.*
+import it.clubaudiolibro.gymlog.ui.theme.*
+
+object Routes {
+    const val Diario = "diario"
+    const val Allenamenti = "allenamenti"
+    const val Esercizi = "esercizi"
+    const val Statistiche = "statistiche"
+    const val Altro = "altro"
+    const val Muscoli = "altro/muscoli"
+    const val Attrezzi = "altro/attrezzi"
+    const val Attivita = "altro/attivita"
+    const val Cestino = "altro/cestino"
+    const val Backup = "altro/backup"
+    const val Peso = "altro/peso"
+    const val Impostazioni = "altro/impostazioni"
+    const val EsercizioNuovo = "esercizio/nuovo"
+    fun esercizio(id: String) = "esercizio/$id"
+    fun allenamento(id: String) = "allenamento/$id"
+    fun gruppo(id: String) = "gruppo/$id"
+    fun esegui(id: String) = "esegui/$id"
+}
+
+private class Tab(val route: String, val label: String, val icon: ImageVector)
+
+private val tabs = listOf(
+    Tab(Routes.Diario, "Diario", TkIcons.Calendar),
+    Tab(Routes.Allenamenti, "Allenamenti", TkIcons.List),
+    Tab(Routes.Esercizi, "Esercizi", TkIcons.Dumbbell),
+    Tab(Routes.Statistiche, "Statistiche", TkIcons.Bars),
+    Tab(Routes.Altro, "Altro", TkIcons.More),
+)
+
+fun NavHostController.goTab(route: String) = navigate(route) {
+    popUpTo(graph.findStartDestination().id) { saveState = true }
+    launchSingleTop = true
+    restoreState = true
+}
+
+@Composable
+fun AppRoot(vm: MainViewModel) {
+    val nav = rememberNavController()
+    val snack = remember { SnackbarHostState() }
+    LaunchedEffect(Unit) { vm.messages.collect { snack.showSnackbar(it) } }
+    val entry by nav.currentBackStackEntryAsState()
+    val route = entry?.destination?.route
+    val reduce = LocalReduceMotion.current
+    val enter: () -> EnterTransition = { if (reduce) EnterTransition.None else fadeIn(tween(160)) }
+    val exit: () -> ExitTransition = { if (reduce) ExitTransition.None else fadeOut(tween(100)) }
+
+    Scaffold(
+        containerColor = Pista.Bg,
+        snackbarHost = {
+            SnackbarHost(snack) { d ->
+                Snackbar(snackbarData = d, containerColor = Pista.Line, contentColor = Pista.Text, shape = TkShape)
+            }
+        },
+        bottomBar = { if (tabs.any { it.route == route }) TkBottomBar(route) { nav.goTab(it) } },
+    ) { pad ->
+        NavHost(
+            nav, startDestination = Routes.Diario, modifier = Modifier.padding(pad).fillMaxSize(),
+            enterTransition = { enter() }, exitTransition = { exit() }, popEnterTransition = { enter() }, popExitTransition = { exit() },
+        ) {
+            composable(Routes.Diario) { Placeholder("Diario") }
+            composable(Routes.Allenamenti) { Placeholder("Allenamenti") }
+            composable(Routes.Esercizi) { Placeholder("Esercizi") }
+            composable(Routes.Statistiche) { Placeholder("Statistiche") }
+            composable(Routes.Altro) { Placeholder("Altro") }
+        }
+    }
+}
+
+/** Barra in basso: 5 voci con icona ed etichetta maiuscola; la voce attiva è lime con una linea lime di 3 dp in alto. */
+@Composable
+private fun TkBottomBar(route: String?, onSelect: (String) -> Unit) {
+    Column(Modifier.fillMaxWidth().background(Pista.Bg)) {
+        Box(Modifier.fillMaxWidth().height(1.dp).background(Pista.Line))
+        Row(Modifier.fillMaxWidth().navigationBarsPadding()) {
+            for (t in tabs) {
+                val active = t.route == route
+                Column(
+                    Modifier.weight(1f).heightIn(min = 64.dp)
+                        .clickable(role = Role.Tab) { onSelect(t.route) }
+                        .semantics { selected = active },
+                    horizontalAlignment = Alignment.CenterHorizontally,
+                ) {
+                    Box(Modifier.fillMaxWidth().height(3.dp).background(if (active) Pista.Lime else Pista.Bg))
+                    Spacer(Modifier.height(9.dp))
+                    TkIcon(t.icon, tint = if (active) Pista.Lime else Pista.TextDim, size = 24.dp)
+                    Spacer(Modifier.height(3.dp))
+                    Text(
+                        t.label.caps(), style = Tk.tab, color = if (active) Pista.Lime else Pista.TextDim,
+                        maxLines = 1, softWrap = false, textAlign = TextAlign.Center,
+                    )
+                }
+            }
+        }
+    }
+}
+
+@Composable
+private fun Placeholder(title: String) {
+    Column(Modifier.fillMaxSize().statusBarsPadding()) {
+        ScreenHeader(title)
+        EmptyState("In arrivo", "Questa schermata arriva nelle prossime tappe.")
+    }
+}
