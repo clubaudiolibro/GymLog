@@ -6,8 +6,8 @@ plugins {
 }
 
 // Versione: cambia solo qui (e nel tag della release: vX.Y.Z).
-val appVersionName = "1.0.1"
-val appVersionCode = 10001
+val appVersionName = "1.1.0"
+val appVersionCode = 10100
 
 android {
     namespace = "it.clubaudiolibro.gymlog"
@@ -79,6 +79,10 @@ dependencies {
     implementation(libs.kotlinx.serialization.json)
     implementation(libs.kotlinx.coroutines.android)
     implementation(libs.reorderable)
+    // backup settimanale su Google Drive, come in FilmShelf e ABK Player
+    implementation(libs.play.services.auth)
+    implementation(libs.androidx.work.runtime.ktx)
+    implementation(libs.okhttp)
 
     testImplementation(libs.junit)
     testImplementation(libs.kotlinx.coroutines.test)

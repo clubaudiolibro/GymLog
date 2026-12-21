@@ -228,4 +228,7 @@ class MainViewModel(private val c: AppContainer) : ViewModel() {
     fun exportCsv(uri: Uri) = file("Tabella per Excel salvata") { backups.exportCsv(uri) }
     fun readBackup(uri: Uri, onRead: (BackupFile) -> Unit) = file(null) { onRead(backups.read(uri)) }
     fun restoreBackup(f: BackupFile, onDone: (String) -> Unit) = file(null) { onDone(backups.restore(f)) }
+
+    /** Backup automatico su Google Drive (lo stato resta solo su questo telefono). */
+    val drive get() = c.drive
 }

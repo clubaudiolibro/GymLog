@@ -22,7 +22,7 @@ fun SettingsScreen(vm: MainViewModel, onBack: () -> Unit) = WithData(vm) { d ->
             PresetEditor(d.settings.timerPresets, { vm.saveTimerPresets(it) })
             SectionLabel("Informazioni")
             ListRow("GymLog", subtitle = "Versione ${vm.appVersion}")
-            Text("Funziona senza internet: i dati restano sul telefono. Font Barlow (licenza SIL Open Font).", style = Tk.caption, color = Pista.TextDim)
+            Text("Funziona senza internet: i dati restano sul telefono (internet serve solo al backup su Google Drive, se lo accendi). Font Barlow (licenza SIL Open Font).", style = Tk.caption, color = Pista.TextDim)
         }
     }
 }
