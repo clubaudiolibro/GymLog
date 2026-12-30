@@ -23,6 +23,7 @@ import it.clubaudiolibro.gymlog.data.Values
 import it.clubaudiolibro.gymlog.data.values
 import it.clubaudiolibro.gymlog.ui.screens.ExerciseEditScreen
 import it.clubaudiolibro.gymlog.ui.screens.RunScreen
+import it.clubaudiolibro.gymlog.ui.screens.WorkoutEditScreen
 import it.clubaudiolibro.gymlog.ui.screens.rememberToday
 import it.clubaudiolibro.gymlog.ui.theme.GymLogTheme
 import kotlinx.coroutines.runBlocking
@@ -63,6 +64,29 @@ class RegressionTest {
         rule.onNodeWithContentDescription("Serie").performTextReplacement("5")
         rule.waitUntil(5000) { saved().sets == 5 }
         assertEquals(Values(5, 10, 42.5), saved())
+    }
+
+    @Test fun nellAllenamentoIlRiscaldamentoCompareSoloSeGiaSalvato() {
+        val repo = app.container.repo
+        val vm = MainViewModel(app.container)
+        val (workout, item) = runBlocking {
+            val w = repo.createWorkout("Push", 10)
+            for ((i, n) in listOf("Panca", "Croci").withIndex()) repo.addWorkoutItem(w, KIND_EXERCISE, repo.createExercise(ExerciseInput(n)), i * 10)
+            val id = repo.snapshot().workoutItems.filter { it.workoutId == w }.minBy { it.position }.id
+            repo.setWorkoutItemValues(id, Values(3, 10, 40.0, 2, 12, 20.0))
+            w to id
+        }
+        fun saved() = runBlocking { repo.snapshot().workoutItems.first { it.id == item }.values() }
+
+        rule.setContent { GymLogTheme { WorkoutEditScreen(vm, workout, {}, {}, {}, {}, {}) } }
+        rule.waitUntil(5000) { vm.data.value != null }
+        rule.onNodeWithText("CROCI").assertIsDisplayed()
+        rule.onNodeWithContentDescription("Aggiungi riscaldamento").assertDoesNotExist()
+        rule.onNodeWithContentDescription("Serie riscaldamento").assertIsDisplayed() // uno solo: quello di Panca
+        assertEquals(Values(3, 10, 40.0, 2, 12, 20.0), saved())
+        rule.onNodeWithContentDescription("Togli il riscaldamento").performClick()
+        rule.waitUntil(5000) { saved() == Values(3, 10, 40.0) }
+        rule.onNodeWithContentDescription("Serie riscaldamento").assertDoesNotExist()
     }
 
     @Test fun laSchedaEsercizioConservaIlTestoNonSalvato() {
