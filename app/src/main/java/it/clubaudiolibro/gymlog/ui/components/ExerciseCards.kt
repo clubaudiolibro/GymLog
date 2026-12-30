@@ -246,7 +246,10 @@ private fun CompactValuesRow(
     }
 }
 
-/** Scheda compatta di un esercizio con i suoi valori (dentro un gruppo o un allenamento). Ogni modifica valida si salva subito. */
+/**
+ * Scheda compatta di un esercizio con i suoi valori (dentro un gruppo o un allenamento). Ogni modifica valida si salva subito.
+ * Il riscaldamento compare solo se è già salvato (così si può vedere e togliere); da qui non si aggiunge.
+ */
 @Composable
 fun ExerciseValuesCard(
     exercise: Exercise,
@@ -284,17 +287,6 @@ fun ExerciseValuesCard(
                 { update(v.copy(sets = it)) }, { update(v.copy(reps = it)) }, { update(v.copy(weight = it)) },
                 Modifier.weight(1f),
             )
-            if (!wuOpen) {
-                Row(
-                    Modifier.clip(TkShape).clickable(role = Role.Button) { wuOpen = true }.height(44.dp).padding(start = 8.dp, end = 2.dp)
-                        .semantics { contentDescription = "Aggiungi riscaldamento" },
-                    verticalAlignment = Alignment.CenterVertically,
-                ) {
-                    TkIcon(TkIcons.Plus, tint = Pista.Lime, size = 14.dp)
-                    Spacer(Modifier.width(3.dp))
-                    Text("RISC.", style = Tk.label.copy(fontSize = 13.sp), color = Pista.Lime)
-                }
-            }
         }
         if (wuOpen) {
             Row(
