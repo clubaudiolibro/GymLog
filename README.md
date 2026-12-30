@@ -14,7 +14,7 @@ L'APK è firmato sempre con la stessa chiave, quindi gli aggiornamenti si instal
 ## Cosa c'è
 
 - **Diario**: calendario o elenco, ultimi 3 allenamenti, attività (es. Corsa), stelline.
-- **Allenamenti**: gruppi di esercizi con valori condivisi, riscaldamento facoltativo, «Cosa allenare oggi», esecuzione con spunte, peso −/+ 2,5 kg e timer di riposo.
+- **Allenamenti**: gruppi di esercizi con valori condivisi, riscaldamento facoltativo, «Cosa allenare oggi», esecuzione con spunte, peso con − e + e timer di riposo. Il peso è in kg oppure in un'unità creata da te (es. «PS», il numero del peso sulla macchina): si sceglie per ogni esercizio toccando la sigla accanto al numero.
 - **Esercizi**: scheda con gruppi muscolari, attrezzo, efficacia, istruzioni; cestino.
 - **Statistiche** e **Peso corporeo** (con grafico della media settimanale).
 - **Backup**: automatico su **Google Drive** una volta a settimana (con il Wi-Fi, cartella «GymLog backup», restano gli ultimi 3), oppure su file JSON quando lo chiedi tu (e CSV per Excel). Ripristino con copia di sicurezza automatica. Ti ricorda il backup dopo 30 giorni e il peso dopo 15.

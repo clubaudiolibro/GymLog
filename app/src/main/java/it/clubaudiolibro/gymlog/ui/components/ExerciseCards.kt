@@ -27,7 +27,9 @@ import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import it.clubaudiolibro.gymlog.data.Exercise
+import it.clubaudiolibro.gymlog.data.KG
 import it.clubaudiolibro.gymlog.data.Values
+import it.clubaudiolibro.gymlog.data.WeightUnit
 import it.clubaudiolibro.gymlog.domain.Fmt
 import it.clubaudiolibro.gymlog.ui.theme.*
 
@@ -59,37 +61,50 @@ fun NumField(label: String, value: Int?, onChange: (Int?) -> Unit, modifier: Mod
     }
 }
 
-private const val STEP = 2.5
-
-/** Peso con − e + (2,5 kg); toccando il numero si scrive il valore esatto. */
+/**
+ * Peso con − e + (il passo è quello dell'unità, 2,5 per i kg); toccando il numero si scrive il valore esatto.
+ * Con `onUnit` anche la sigla dell'unità si può toccare, per cambiarla.
+ */
 @Composable
 fun WeightStepper(
     value: Double?, onChange: (Double?) -> Unit, modifier: Modifier = Modifier, name: String = "Peso", prefix: String = "",
-    buttonSize: Dp = 48.dp, style: TextStyle = Tk.weight, showUnit: Boolean = false,
+    buttonSize: Dp = 48.dp, style: TextStyle = Tk.weight, showUnit: Boolean = false, unit: WeightUnit = KG, onUnit: (() -> Unit)? = null,
 ) {
     var editing by remember { mutableStateOf(false) }
+    val step = Fmt.kg(unit.step) + " " + unit.symbol
+    val unitSize = style.fontSize * 0.6f
     Row(modifier, verticalAlignment = Alignment.CenterVertically) {
-        StepButton(TkIcons.Minus, "Meno 2,5 kg, $name", enabled = value != null && value > 0, size = buttonSize) { onChange(((value ?: 0.0) - STEP).coerceAtLeast(0.0)) }
-        Box(
+        StepButton(TkIcons.Minus, "Meno $step, $name", enabled = value != null && value > 0, size = buttonSize) { onChange(((value ?: 0.0) - unit.step).coerceAtLeast(0.0)) }
+        Row(
             Modifier.weight(1f).heightIn(min = buttonSize).clickable(role = Role.Button) { editing = true }
-                .semantics { contentDescription = "$name: " + (if (value == null) "non impostato" else Fmt.kg(value) + " chilogrammi") + ". Tocca per cambiare" },
-            contentAlignment = Alignment.Center,
+                .semantics { contentDescription = "$name: " + (if (value == null) "non impostato" else Fmt.kg(value) + " " + unit.name.lowercase()) + ". Tocca per cambiare" },
+            horizontalArrangement = Arrangement.Center, verticalAlignment = Alignment.CenterVertically,
         ) {
             if (value == null) Text("–", style = style, color = Pista.Text, maxLines = 1)
             else Text(
                 buildAnnotatedString {
                     append(prefix + Fmt.kg(value))
-                    if (showUnit) withStyle(SpanStyle(color = Pista.TextDim, fontSize = style.fontSize * 0.6f)) { append(" kg") }
+                    if (showUnit && onUnit == null) withStyle(SpanStyle(color = Pista.TextDim, fontSize = unitSize)) { append(" " + unit.symbol) }
                 },
                 style = style, color = Pista.Text, maxLines = 1,
             )
+            if (onUnit != null) {
+                Row(
+                    Modifier.height(buttonSize).clickable(role = Role.Button, onClick = onUnit).padding(horizontal = 5.dp)
+                        .semantics { contentDescription = "Unità di misura: ${unit.name}. Tocca per cambiare" },
+                    verticalAlignment = Alignment.CenterVertically,
+                ) {
+                    Text(unit.symbol, style = style.copy(fontSize = unitSize), color = Pista.TextDim, maxLines = 1)
+                    TkIcon(TkIcons.ChevronDown, tint = Pista.TextDim, size = 12.dp)
+                }
+            }
         }
-        StepButton(TkIcons.Plus, "Più 2,5 kg, $name", enabled = (value ?: 0.0) < 9999, size = buttonSize) { onChange(((value ?: 0.0) + STEP).coerceAtMost(9999.0)) }
+        StepButton(TkIcons.Plus, "Più $step, $name", enabled = (value ?: 0.0) < 9999, size = buttonSize) { onChange(((value ?: 0.0) + unit.step).coerceAtMost(9999.0)) }
     }
     if (editing) {
         PromptDialog(
-            "Peso (kg)", label = name, initial = Fmt.kg(value), keyboardType = KeyboardType.Decimal, confirmLabel = "Salva",
-            validate = { if (it.isBlank() || Fmt.parseKg(it) != null) null else "Scrivi un numero, per esempio 22,5." },
+            "Peso (${unit.symbol})", label = name, initial = Fmt.kg(value), keyboardType = KeyboardType.Decimal, confirmLabel = "Salva",
+            validate = { if (it.isBlank() || Fmt.parseKg(it) != null) null else "Scrivi un numero, per esempio ${if (unit.id == KG.id) "22,5" else "7"}." },
             onConfirm = { onChange(Fmt.parseKg(it)); editing = false },
             onDismiss = { editing = false },
         )
@@ -110,7 +125,7 @@ private fun StepButton(icon: androidx.compose.ui.graphics.vector.ImageVector, de
  * I valori li tiene chi lo usa: così non può risalvare un peso vecchio cambiato altrove nella stessa scheda.
  */
 @Composable
-fun ValuesEditor(v: Values, onChange: (Values) -> Unit, modifier: Modifier = Modifier) {
+fun ValuesEditor(v: Values, onChange: (Values) -> Unit, modifier: Modifier = Modifier, unit: WeightUnit = KG) {
     var wuOpen by remember { mutableStateOf(v.wuSets != null || v.wuReps != null || v.wuWeight != null) }
     val update = onChange
     Column(modifier, verticalArrangement = Arrangement.spacedBy(10.dp)) {
@@ -118,8 +133,8 @@ fun ValuesEditor(v: Values, onChange: (Values) -> Unit, modifier: Modifier = Mod
             NumField("Serie", v.sets, { update(v.copy(sets = it)) }, Modifier.width(64.dp))
             NumField("Rip.", v.reps, { update(v.copy(reps = it)) }, Modifier.width(64.dp))
             Column(Modifier.weight(1f)) {
-                Text("PESO KG", style = Tk.label.copy(fontSize = 12.sp), color = Pista.TextDim, modifier = Modifier.padding(bottom = 4.dp, start = 4.dp))
-                WeightStepper(v.weight, { update(v.copy(weight = it)) })
+                Text("PESO " + unit.symbol.caps(), style = Tk.label.copy(fontSize = 12.sp), color = Pista.TextDim, modifier = Modifier.padding(bottom = 4.dp, start = 4.dp))
+                WeightStepper(v.weight, { update(v.copy(weight = it)) }, unit = unit)
             }
         }
         if (!wuOpen) {
@@ -146,8 +161,8 @@ fun ValuesEditor(v: Values, onChange: (Values) -> Unit, modifier: Modifier = Mod
                     NumField("Serie", v.wuSets, { update(v.copy(wuSets = it)) }, Modifier.width(64.dp))
                     NumField("Rip.", v.wuReps, { update(v.copy(wuReps = it)) }, Modifier.width(64.dp))
                     Column(Modifier.weight(1f)) {
-                        Text("PESO KG", style = Tk.label.copy(fontSize = 12.sp), color = Pista.TextDim, modifier = Modifier.padding(bottom = 4.dp, start = 4.dp))
-                        WeightStepper(v.wuWeight, { update(v.copy(wuWeight = it)) }, name = "Peso riscaldamento")
+                        Text("PESO " + unit.symbol.caps(), style = Tk.label.copy(fontSize = 12.sp), color = Pista.TextDim, modifier = Modifier.padding(bottom = 4.dp, start = 4.dp))
+                        WeightStepper(v.wuWeight, { update(v.copy(wuWeight = it)) }, name = "Peso riscaldamento", unit = unit)
                     }
                 }
             }
@@ -229,7 +244,7 @@ private fun CompactNum(label: String, value: Int?, onChange: (Int?) -> Unit, wid
 private fun CompactValuesRow(
     sets: Int?, reps: Int?, weight: Double?,
     onSets: (Int?) -> Unit, onReps: (Int?) -> Unit, onWeight: (Double?) -> Unit,
-    modifier: Modifier = Modifier, height: Dp = 44.dp, warmup: Boolean = false,
+    modifier: Modifier = Modifier, height: Dp = 44.dp, warmup: Boolean = false, unit: WeightUnit = KG, onUnit: (() -> Unit)? = null,
 ) {
     val fs = if (height < 44.dp) 18.sp else 22.sp
     val boxW = if (height < 44.dp) 40.dp else 46.dp
@@ -240,8 +255,8 @@ private fun CompactValuesRow(
         CompactNum("Ripetizioni $pre".trim(), reps, onReps, boxW, height, fs)
         Spacer(Modifier.width(10.dp))
         WeightStepper(
-            weight, onWeight, Modifier.weight(1f, fill = false).widthIn(max = height * 2 + 80.dp),
-            name = if (warmup) "Peso riscaldamento" else "Peso", buttonSize = height, style = Tk.weight.copy(fontSize = fs), showUnit = true,
+            weight, onWeight, Modifier.weight(1f, fill = false).widthIn(max = height * 2 + 100.dp),
+            name = if (warmup) "Peso riscaldamento" else "Peso", buttonSize = height, style = Tk.weight.copy(fontSize = fs), showUnit = true, unit = unit, onUnit = onUnit,
         )
     }
 }
@@ -256,6 +271,9 @@ fun ExerciseValuesCard(
     values: Values,
     onValues: (Values) -> Unit,
     onEditExercise: () -> Unit,
+    unit: WeightUnit,
+    /** Foglio per scegliere l'unità, aperto toccando la sigla; riceve la funzione che lo chiude. */
+    unitSheet: @Composable (onDismiss: () -> Unit) -> Unit,
     modifier: Modifier = Modifier,
     handle: (@Composable () -> Unit)? = null,
     onRemove: (() -> Unit)? = null,
@@ -265,6 +283,7 @@ fun ExerciseValuesCard(
     var v by remember { mutableStateOf(values) }
     var wuOpen by remember { mutableStateOf(values.wuSets != null || values.wuReps != null || values.wuWeight != null) }
     var infoOpen by remember { mutableStateOf(false) }
+    var unitOpen by remember { mutableStateOf(false) }
     val update = { n: Values -> v = n; onValues(n) }
     Column(modifier.fillMaxWidth().clip(TkShape).background(color).padding(start = 10.dp, end = 10.dp, top = 4.dp, bottom = 10.dp)) {
         Row(Modifier.fillMaxWidth().heightIn(min = 36.dp), verticalAlignment = Alignment.CenterVertically) {
@@ -285,7 +304,7 @@ fun ExerciseValuesCard(
             CompactValuesRow(
                 v.sets, v.reps, v.weight,
                 { update(v.copy(sets = it)) }, { update(v.copy(reps = it)) }, { update(v.copy(weight = it)) },
-                Modifier.weight(1f),
+                Modifier.weight(1f), unit = unit, onUnit = { unitOpen = true },
             )
         }
         if (wuOpen) {
@@ -297,7 +316,7 @@ fun ExerciseValuesCard(
                 CompactValuesRow(
                     v.wuSets, v.wuReps, v.wuWeight,
                     { update(v.copy(wuSets = it)) }, { update(v.copy(wuReps = it)) }, { update(v.copy(wuWeight = it)) },
-                    Modifier.weight(1f), height = 36.dp, warmup = true,
+                    Modifier.weight(1f), height = 36.dp, warmup = true, unit = unit,
                 )
                 Box(Modifier.size(36.dp), contentAlignment = Alignment.Center) {
                     TkIconButton(TkIcons.Close, "Togli il riscaldamento", {
@@ -308,6 +327,7 @@ fun ExerciseValuesCard(
         }
         if (infoOpen) Box(Modifier.padding(top = 8.dp)) { ExerciseInfoBody(exercise, onEditExercise) }
     }
+    if (unitOpen) unitSheet { unitOpen = false }
 }
 
 /** Maniglia per trascinare. */

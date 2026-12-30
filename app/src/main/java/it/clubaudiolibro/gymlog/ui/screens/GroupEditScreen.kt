@@ -64,6 +64,7 @@ fun GroupEditScreen(vm: MainViewModel, id: String, onBack: () -> Unit, onEditExe
                     val drag = Modifier.draggableHandle(onDragStopped = { vm.reorderGroupItems(id, local.map { x -> x.id }) })
                     ExerciseValuesCard(
                         ex, gi.values(), { v -> vm.setGroupItemValues(gi.id, v) }, { onEditExercise(ex.id) },
+                        unit = d.unitOf(ex), unitSheet = { UnitSheet(vm, d, ex, it) },
                         handle = { DragHandle(drag, "Trascina per spostare ${ex.name}") },
                         onRemove = { removing = gi }, removeLabel = "Togli ${ex.name} dal gruppo",
                     )

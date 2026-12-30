@@ -53,7 +53,7 @@ class GymRepository(private val db: GymDatabase, scope: CoroutineScope) {
         listOf(
             dao.muscles(), dao.equipment(), dao.exercises(), dao.exerciseMuscles(), dao.groups(),
             dao.groupItems(), dao.workouts(), dao.workoutItems(), dao.activityTypes(), dao.diary(),
-            dao.measurements(), dao.settings(),
+            dao.measurements(), dao.settings(), dao.units(),
         ),
     ) { a ->
         @Suppress("UNCHECKED_CAST")
@@ -70,6 +70,7 @@ class GymRepository(private val db: GymDatabase, scope: CoroutineScope) {
             diary = a[9] as List<DiaryEntry>,
             measurements = a[10] as List<Measurement>,
             settings = (a[11] as Settings?) ?: Settings(),
+            units = a[12] as List<WeightUnit>,
         )
     }
 
@@ -86,6 +87,7 @@ class GymRepository(private val db: GymDatabase, scope: CoroutineScope) {
         db.withTransaction {
             dao.upsertMuscles(DEFAULT_MUSCLES.mapIndexed { i, n -> Muscle(newId(), n, (i + 1) * 10) })
             dao.upsertEquipment(DEFAULT_EQUIPMENT.mapIndexed { i, n -> Equipment(newId(), n, (i + 1) * 10) })
+            dao.upsertUnits(DEFAULT_UNITS)
             dao.upsert(Settings())
         }
     }
@@ -159,6 +161,23 @@ class GymRepository(private val db: GymDatabase, scope: CoroutineScope) {
         dao.delete(e)
         dao.clearEquipment(e.id)
     }
+
+    // ------------------------------------------------------------------ Unità di misura
+
+    /** Crea un'unità e la assegna subito all'esercizio. */
+    suspend fun createUnitFor(exerciseId: String, name: String, symbol: String, step: Double) = db.withTransaction {
+        val id = newId()
+        dao.upsert(WeightUnit(id, name.trim(), symbol.trim(), step))
+        dao.setExerciseUnit(exerciseId, id, now())
+    }
+
+    suspend fun updateUnit(u: WeightUnit) = dao.upsert(u)
+
+    /** I numeri salvati non cambiano: cambia solo l'unità con cui si leggono. */
+    suspend fun setExerciseUnit(exerciseId: String, unitId: String?) = dao.setExerciseUnit(exerciseId, unitId, now())
+
+    /** false se qualche esercizio la usa ancora (e allora non elimina niente). */
+    suspend fun deleteUnit(id: String): Boolean = dao.deleteUnusedUnit(id) > 0
 
     // ------------------------------------------------------------------ Gruppi di esercizi
 
@@ -311,11 +330,12 @@ class GymRepository(private val db: GymDatabase, scope: CoroutineScope) {
     suspend fun replaceAll(d: AppData) = db.withTransaction {
         dao.clearMuscles(); dao.clearEquipmentTable(); dao.clearExercises(); dao.clearLinks(); dao.clearGroups()
         dao.clearGroupItems(); dao.clearWorkouts(); dao.clearWorkoutItems(); dao.clearActivities()
-        dao.clearDiary(); dao.clearMeasurements(); dao.clearSettings()
+        dao.clearDiary(); dao.clearMeasurements(); dao.clearSettings(); dao.clearUnits()
         dao.upsertMuscles(d.muscles); dao.upsertEquipment(d.equipment); dao.upsertExercises(d.exercises)
         dao.upsertLinks(d.exerciseMuscles); dao.upsertGroups(d.groups); dao.upsertGroupItems(d.groupItems)
         dao.upsertWorkouts(d.workouts); dao.upsertWorkoutItems(d.workoutItems); dao.upsertActivities(d.activityTypes)
         dao.upsertDiary(d.diary); dao.upsertMeasurements(d.measurements)
+        dao.upsertUnits(d.units)
         dao.upsert(d.settings.copy(id = 1))
     }
 }

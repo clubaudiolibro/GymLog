@@ -24,6 +24,7 @@ import it.clubaudiolibro.gymlog.data.Values
 import it.clubaudiolibro.gymlog.timer.RestTimer
 import it.clubaudiolibro.gymlog.data.Workout
 import it.clubaudiolibro.gymlog.data.WorkoutItem
+import it.clubaudiolibro.gymlog.data.WeightUnit
 import it.clubaudiolibro.gymlog.domain.activeWorkouts
 import it.clubaudiolibro.gymlog.domain.itemsOfGroup
 import it.clubaudiolibro.gymlog.domain.itemsOfWorkout
@@ -96,6 +97,12 @@ class MainViewModel(private val c: AppContainer) : ViewModel() {
     fun setGroupItemValues(id: String, v: Values) = run { repo.setGroupItemValues(id, v) }
     fun setWorkoutItemValues(id: String, v: Values) = run { repo.setWorkoutItemValues(id, v) }
     fun updateExerciseNotes(exerciseId: String, notes: String) = run { repo.updateExerciseNotes(exerciseId, notes) }
+
+    // ---- Unità di misura
+    fun setExerciseUnit(exerciseId: String, unitId: String?) = run { repo.setExerciseUnit(exerciseId, unitId) }
+    fun createUnitFor(exerciseId: String, name: String, symbol: String, step: Double) = run { repo.createUnitFor(exerciseId, name, symbol, step) }
+    fun updateUnit(u: WeightUnit) = run("Unità salvata") { repo.updateUnit(u) }
+    fun deleteUnit(u: WeightUnit) = run { say(if (repo.deleteUnit(u.id)) "Unità eliminata" else "Qualche esercizio usa ancora «${u.symbol}»: cambia prima la sua unità.") }
 
     // ---- Gruppi di esercizi
     fun createGroup(name: String, onDone: (String) -> Unit) = run { onDone(repo.createGroup(name)) }

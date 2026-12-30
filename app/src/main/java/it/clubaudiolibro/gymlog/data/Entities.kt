@@ -18,6 +18,24 @@ data class Muscle(@PrimaryKey val id: String, val name: String, val sortOrder: I
 @Serializable
 data class Equipment(@PrimaryKey val id: String, val name: String, val sortOrder: Int)
 
+/** Unità di misura creata da te (es. «PS», il numero del peso sulla macchina). I chilogrammi non sono in tabella: sono [KG]. */
+@Entity(tableName = "units")
+@Serializable
+data class WeightUnit(
+    @PrimaryKey val id: String,
+    val name: String,
+    /** Sigla mostrata accanto al numero. */
+    val symbol: String,
+    /** Di quanto cambiano − e +. */
+    val step: Double,
+)
+
+/** Unità di partenza, usata dagli esercizi con `unitId` nullo. */
+val KG = WeightUnit("kg", "Chilogrammi", "kg", 2.5)
+
+/** Unità già pronte (anche per chi aggiorna l'app o ripristina un backup precedente alle unità). */
+val DEFAULT_UNITS = listOf(WeightUnit("ps", "Peso", "PS", 1.0))
+
 @Entity(tableName = "exercises")
 @Serializable
 data class Exercise(
@@ -34,6 +52,8 @@ data class Exercise(
     val deletedAt: String? = null,
     val createdAt: String,
     val updatedAt: String,
+    /** Unità del peso in tutti i gruppi e allenamenti; null = kg. */
+    val unitId: String? = null,
 )
 
 @Entity(tableName = "exercise_muscles", primaryKeys = ["exerciseId", "muscleId"])
@@ -184,4 +204,5 @@ data class AppData(
     val diary: List<DiaryEntry> = emptyList(),
     val measurements: List<Measurement> = emptyList(),
     val settings: Settings = Settings(),
+    val units: List<WeightUnit> = DEFAULT_UNITS,
 )
