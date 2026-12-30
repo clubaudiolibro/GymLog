@@ -19,6 +19,10 @@ fun AppData.group(id: String?) = groups.firstOrNull { it.id == id }
 fun AppData.workout(id: String?) = workouts.firstOrNull { it.id == id }
 fun AppData.equipmentById(id: String?) = equipment.firstOrNull { it.id == id }
 
+/** Unità del peso di un esercizio (kg se non ne ha una sua). */
+fun AppData.unitOf(e: Exercise): WeightUnit = units.firstOrNull { it.id == e.unitId } ?: KG
+fun AppData.sortedUnits() = units.sortedWith(compareBy(byNameComparator) { it.symbol })
+
 fun AppData.activeExercises() = exercises.filter { it.deletedAt == null }.sortedWith(compareBy(byNameComparator) { it.name })
 fun AppData.activeGroups() = groups.filter { it.deletedAt == null }.sortedWith(compareBy(byNameComparator) { it.name })
 fun AppData.activeActivities() = activityTypes.filter { it.deletedAt == null }.sortedWith(compareBy(byNameComparator) { it.name })

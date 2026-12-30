@@ -144,6 +144,7 @@ private fun RunCard(r: RunRow.Ex, d: AppData, checked: Boolean, onToggle: () -> 
     // Un'unica copia dei valori per tutta la scheda: il peso in alto e il riquadro aperto non possono divergere.
     var v by remember { mutableStateOf(r.values) }
     val save = { n: Values -> v = n; r.save(n) }
+    val unit = d.unitOf(ex)
     val equipment = d.equipmentById(ex.equipmentId)?.name
     val bodyweight = equipment?.equals("Corpo libero", ignoreCase = true) == true
     val summary = listOfNotNull(
@@ -165,10 +166,10 @@ private fun RunCard(r: RunRow.Ex, d: AppData, checked: Boolean, onToggle: () -> 
         }
         WeightStepper(
             v.weight, { save(v.copy(weight = it)) }, Modifier.alpha(if (checked) 0.55f else 1f).padding(start = 4.dp),
-            name = "Peso di " + ex.name, prefix = if (bodyweight) "+" else "",
+            name = "Peso di " + ex.name, prefix = if (bodyweight) "+" else "", showUnit = unit.id != KG.id, unit = unit,
         )
         if (open) {
-            ValuesEditor(v, save, Modifier.padding(start = 4.dp, top = 6.dp))
+            ValuesEditor(v, save, Modifier.padding(start = 4.dp, top = 6.dp), unit)
             ExerciseInfo(ex, onEditExercise)
         }
     }

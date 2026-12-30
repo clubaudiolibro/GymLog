@@ -3,6 +3,7 @@ package it.clubaudiolibro.gymlog.backup
 import it.clubaudiolibro.gymlog.data.*
 import it.clubaudiolibro.gymlog.domain.Fmt
 import it.clubaudiolibro.gymlog.domain.byNameComparator
+import it.clubaudiolibro.gymlog.domain.unitOf
 import kotlinx.serialization.ExperimentalSerializationApi
 import kotlinx.serialization.Serializable
 import kotlinx.serialization.SerializationException
@@ -12,7 +13,11 @@ import java.time.Instant
 import java.time.LocalDate
 
 const val BACKUP_APP = "gymlog"
-const val BACKUP_FORMAT = 1
+/**
+ * 1 = solo kg; 2 = unità di misura. I file 1 si leggono ancora; le versioni dell'app che conoscono solo l'1
+ * rifiutano il 2 (altrimenti mostrerebbero come kg i numeri in altre unità).
+ */
+const val BACKUP_FORMAT = 2
 
 /** Impostazioni nel file: i preset del timer (la data dell'ultimo backup resta quella del telefono). */
 @Serializable
@@ -32,6 +37,7 @@ data class BackupData(
     val diary: List<DiaryEntry> = emptyList(),
     val measurements: List<Measurement> = emptyList(),
     val settings: BackupSettings = BackupSettings(),
+    val units: List<WeightUnit> = DEFAULT_UNITS,
 )
 
 @Serializable
@@ -66,7 +72,7 @@ object BackupCodec {
 
     fun toBackupData(a: AppData) = BackupData(
         a.muscles, a.equipment, a.activityTypes, a.exercises, a.exerciseMuscles, a.groups, a.groupItems,
-        a.workouts, a.workoutItems, a.diary, a.measurements, BackupSettings(a.settings.timerPresets),
+        a.workouts, a.workoutItems, a.diary, a.measurements, BackupSettings(a.settings.timerPresets), a.units,
     )
 
     /** Dati del backup → dati dell'app. `lastBackupAt` è quello del telefono (non viene dal file). */
@@ -76,6 +82,7 @@ object BackupCodec {
         workouts = d.workouts, workoutItems = d.workoutItems, activityTypes = d.activityTypes,
         diary = d.diary, measurements = d.measurements,
         settings = Settings(1, d.settings.timerPresets.ifEmpty { DEFAULT_TIMER_PRESETS }, lastBackupAt),
+        units = d.units,
     )
 
     fun encode(a: AppData, appVersion: String, now: Instant = Instant.now()): String {
@@ -98,7 +105,7 @@ object BackupCodec {
             throw BackupException("Il file non è un backup di GymLog (non si riesce a leggerlo).")
         }
         if (file.app != BACKUP_APP) throw BackupException("Il file non è un backup di GymLog.")
-        if (file.format != BACKUP_FORMAT) {
+        if (file.format !in 1..BACKUP_FORMAT) {
             throw BackupException("Questo backup è stato creato da una versione di GymLog più recente: aggiorna l'app e riprova.")
         }
         validate(file.data)
@@ -119,6 +126,9 @@ object BackupCodec {
         if (d.diary.any { it.kind != DIARY_WORKOUT && it.kind != DIARY_ACTIVITY }) bad()
         if (d.workoutItems.any { it.kind != KIND_GROUP && it.kind != KIND_EXERCISE }) bad()
         if (d.exercises.any { it.efficacy != null && it.efficacy !in setOf("bassa", "media", "alta") }) bad()
+        val unitIds = d.units.map { it.id }.toSet()
+        if (d.units.any { it.symbol.isBlank() || !(it.step > 0) }) bad()
+        if (d.exercises.any { it.unitId != null && it.unitId !in unitIds }) bad()
         if (d.settings.timerPresets.any { it <= 0 }) bad()
     }
 }
@@ -165,14 +175,18 @@ object CsvExport {
                 e.description, e.videoUrl, e.notes, trashed(e.deletedAt))
         }
 
-        val head = arrayOf("Serie", "Ripetizioni", "Peso (kg)", "Risc. serie", "Risc. ripetizioni", "Risc. peso (kg)")
-        fun values(v: HasValues) = arrayOf(num(v.sets), num(v.reps), num(v.weight), num(v.wuSets), num(v.wuReps), num(v.wuWeight))
+        val head = arrayOf("Serie", "Ripetizioni", "Peso", "Unità", "Risc. serie", "Risc. ripetizioni", "Risc. peso")
+        val symbols = a.exercises.associate { it.id to a.unitOf(it).symbol }
+        fun values(v: HasValues, exerciseId: String?) = arrayOf(
+            num(v.sets), num(v.reps), num(v.weight), if (v.weight != null || v.wuWeight != null) symbols[exerciseId] ?: "" else "",
+            num(v.wuSets), num(v.wuReps), num(v.wuWeight),
+        )
 
         out += ""; out += "GRUPPI DI ESERCIZI"
         out += line("Gruppo", "Esercizio", *head, "Nel cestino")
         for (g in a.groups.sortedWith(compareBy(byNameComparator) { it.name })) {
             for (it in a.groupItems.filter { it.groupId == g.id }.sortedBy { it.position }) {
-                out += line(g.name, nameOf(exNames, it.exerciseId), *values(it), trashed(g.deletedAt))
+                out += line(g.name, nameOf(exNames, it.exerciseId), *values(it, it.exerciseId), trashed(g.deletedAt))
             }
         }
 
@@ -184,7 +198,7 @@ object CsvExport {
                 out += line(
                     w.name, if (isGroup) nameOf(groupNames, it.groupId) else nameOf(exNames, it.exerciseId),
                     if (isGroup) "Gruppo" else "Esercizio",
-                    *(if (isGroup) arrayOf("", "", "", "", "", "") else values(it)), trashed(w.deletedAt),
+                    *(if (isGroup) Array(head.size) { "" } else values(it, it.exerciseId)), trashed(w.deletedAt),
                 )
             }
         }

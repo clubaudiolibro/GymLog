@@ -32,19 +32,23 @@ fun TkDialog(
     buttons: @Composable RowScope.() -> Unit,
     content: @Composable ColumnScope.() -> Unit = {},
 ) {
-    Dialog(onDismissRequest = onDismiss) {
-        Column(
-            Modifier
-                .fillMaxWidth()
-                .background(Pista.Surface, RoundedCornerShape(12.dp))
-                .border(1.dp, Pista.Line, RoundedCornerShape(12.dp))
-                .padding(20.dp),
-            verticalArrangement = Arrangement.spacedBy(12.dp),
-        ) {
-            Text(title.caps(), style = Tk.heading, color = Pista.Text)
-            content()
-            Row(Modifier.fillMaxWidth().padding(top = 4.dp), horizontalArrangement = Arrangement.spacedBy(8.dp), content = buttons)
-        }
+    Dialog(onDismissRequest = onDismiss) { TkDialogBody(title, buttons, content) }
+}
+
+/** Il riquadro di [TkDialog], senza la finestra. */
+@Composable
+fun TkDialogBody(title: String, buttons: @Composable RowScope.() -> Unit, content: @Composable ColumnScope.() -> Unit) {
+    Column(
+        Modifier
+            .fillMaxWidth()
+            .background(Pista.Surface, RoundedCornerShape(12.dp))
+            .border(1.dp, Pista.Line, RoundedCornerShape(12.dp))
+            .padding(20.dp),
+        verticalArrangement = Arrangement.spacedBy(12.dp),
+    ) {
+        Text(title.caps(), style = Tk.heading, color = Pista.Text)
+        content()
+        Row(Modifier.fillMaxWidth().padding(top = 4.dp), horizontalArrangement = Arrangement.spacedBy(8.dp), content = buttons)
     }
 }
 

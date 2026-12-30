@@ -1,8 +1,12 @@
 package it.clubaudiolibro.gymlog.ui
 
 import androidx.compose.foundation.background
+import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.padding
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.unit.dp
 import androidx.compose.ui.test.junit4.createComposeRule
 import androidx.test.core.app.ApplicationProvider
 import it.clubaudiolibro.gymlog.GymLogApp
@@ -53,6 +57,32 @@ class ScreensShotTest {
         val (vm, ids) = setup()
         show(vm) { WorkoutEditScreen(vm, ids.pull, {}, {}, {}, {}, {}) }
         rule.shot("allenamento-modifica")
+    }
+
+    @Test fun unitaDiMisura() {
+        val (vm, ids) = setup()
+        val repo = ApplicationProvider.getApplicationContext<GymLogApp>().container.repo
+        kotlinx.coroutines.runBlocking {
+            val d = repo.snapshot()
+            val pulley = d.exercises.first { it.name == "Pulley basso" }
+            repo.setExerciseUnit(pulley.id, "ps")
+            repo.setWorkoutItemValues(d.workoutItems.first { it.exerciseId == pulley.id }.id, it.clubaudiolibro.gymlog.data.Values(3, 12, 7.0))
+        }
+        show(vm) { WorkoutEditScreen(vm, ids.pull, {}, {}, {}, {}, {}) }
+        rule.shot("unita-card")
+    }
+
+    @Test fun unitaFoglioEModulo() {
+        val (vm, _) = setup()
+        show(vm) {
+            WithData(vm) { d ->
+                Column(Modifier.background(Pista.Surface).padding(16.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
+                    UnitChoices(d, d.exercises.first { it.name == "Pulley basso" }.copy(unitId = "ps"), {}, {}, {})
+                    UnitForm(d, null, {}) { _, _, _ -> }
+                }
+            }
+        }
+        rule.shot("unita-foglio")
     }
 
     @Test fun allenamentoConGruppo() {

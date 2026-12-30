@@ -81,6 +81,7 @@ fun WorkoutEditScreen(
                         val ex = d.exercise(item.exerciseId)!!
                         ExerciseValuesCard(
                             ex, item.values(), { v -> vm.setWorkoutItemValues(item.id, v) }, { onEditExercise(ex.id) },
+                            unit = d.unitOf(ex), unitSheet = { UnitSheet(vm, d, ex, it) },
                             handle = { DragHandle(drag, "Trascina per spostare ${ex.name}") },
                             onRemove = { removing = item }, removeLabel = "Togli ${ex.name} dall'allenamento",
                         )
@@ -177,7 +178,7 @@ private fun GroupBlock(
         Column(Modifier.padding(horizontal = 8.dp, vertical = 4.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
             for (gi in exItems) {
                 val ex = d.exercise(gi.exerciseId)!!
-                key(gi.id) { ExerciseValuesCard(ex, gi.values(), { v -> vm.setGroupItemValues(gi.id, v) }, { onEditExercise(ex.id) }) }
+                key(gi.id) { ExerciseValuesCard(ex, gi.values(), { v -> vm.setGroupItemValues(gi.id, v) }, { onEditExercise(ex.id) }, d.unitOf(ex), { UnitSheet(vm, d, ex, it) }) }
             }
         }
     }
